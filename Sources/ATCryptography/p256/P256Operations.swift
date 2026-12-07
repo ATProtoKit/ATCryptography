@@ -44,8 +44,6 @@ public struct P256Operations {
     /// - Throws: An error if signature verification fails.
     public static func verifySignature(publicKey: [UInt8], data: [UInt8], signature: [UInt8], options: VerifyOptions? = nil) async throws -> Bool {
         let allowMalleable = options?.areMalleableSignaturesAllowed ?? false
-        let hashedData = await SHA256Hasher.sha256(data)
-
         let uncompressedPublicKey: P256.Signing.PublicKey
 
         if #available(iOS 16, tvOS 16, *) {
@@ -77,7 +75,7 @@ public struct P256Operations {
             return false
         }
 
-        return uncompressedPublicKey.isValidSignature(correctedSignature, for: Data(hashedData))
+        return uncompressedPublicKey.isValidSignature(correctedSignature, for: Data(data))
     }
 
     /// Checks if a signature is in compact format.

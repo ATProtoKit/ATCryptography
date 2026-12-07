@@ -99,8 +99,7 @@ public struct P256Keypair: ExportableKeypair, Sendable {
     ///
     /// - Throws: An error if signing fails.
     public func sign(message: [UInt8]) async throws -> [UInt8] {
-        let hash = await SHA256Hasher.sha256(message)
-        let signature = try privateKey.signature(for: Data(hash))
+        let signature = try privateKey.signature(for: Data(message))
         return Array(signature.rawRepresentation)
     }
 
