@@ -45,26 +45,25 @@ public struct K256Operations {
     public static func verifySignature(publicKey: [UInt8], data: [UInt8], signature: [UInt8], options: VerifyOptions? = nil) async throws -> Bool {
         let allowMalleable = options?.areMalleableSignaturesAllowed ?? false
 
+        guard let preparedSignature = try ECDSASignatureHelpers.prepareForVerification(
+            signature,
+            curve: .k256,
+            allowMalleable: allowMalleable
+        ) else {
+            return false
+        }
+
         guard let publicKey = try? secp256k1.Signing.PublicKey(dataRepresentation: publicKey, format: .compressed) else {
             throw EllipticalCurveOperationsError.invalidPublicKey
         }
 
-        let signatureData = Data(signature)
-
-        // If malleable signatures are not allowed, enforce compact format.
-        if !allowMalleable, !isCompactFormat(signature) {
-            throw EllipticalCurveOperationsError.invalidSignatureFormat
-        }
-
-        guard let parsedSignature = try? secp256k1.Signing.ECDSASignature(compactRepresentation: signatureData) else {
+        // Construct the signature from its validated
+        // 64-byte compact representation.
+        guard let parsedSignature = try? secp256k1.Signing.ECDSASignature(compactRepresentation: Data(preparedSignature)) else {
             return false
         }
 
-        guard let correctedSignature = parsedSignature.normalizedForK256() else {
-            return false
-        }
-
-        return publicKey.isValidSignature(correctedSignature, for: Data(data))
+        return publicKey.isValidSignature(parsedSignature, for: Data(data))
     }
 
     /// Checks if a signature is in compact format.
@@ -72,14 +71,7 @@ public struct K256Operations {
     /// - Parameter signature: The signature to check.
     /// - Returns: `true` if the signature is in compact format, otherwise `false`.
     public static func isCompactFormat(_ signature: [UInt8]) -> Bool {
-        // ECDSA k256 signatures should be exactly 64 bytes in compact form.
-        do {
-            // Attempt to parse as a compact representation.
-            _ = try secp256k1.Signing.ECDSASignature(compactRepresentation: signature)
-            return true
-        } catch {
-            return false
-        }
+        return ECDSASignatureHelpers.normalize(signature, curve: .k256) != nil
     }
 
     // MARK: - With SessionToken

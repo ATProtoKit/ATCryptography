@@ -44,6 +44,15 @@ public struct P256Operations {
     /// - Throws: An error if signature verification fails.
     public static func verifySignature(publicKey: [UInt8], data: [UInt8], signature: [UInt8], options: VerifyOptions? = nil) async throws -> Bool {
         let allowMalleable = options?.areMalleableSignaturesAllowed ?? false
+
+        guard let preparedSignature = try ECDSASignatureHelpers.prepareForVerification(
+            signature,
+            curve: .p256,
+            allowMalleable: allowMalleable
+        ) else {
+            return false
+        }
+
         let uncompressedPublicKey: P256.Signing.PublicKey
 
         if #available(iOS 16, tvOS 16, *) {
@@ -60,22 +69,11 @@ public struct P256Operations {
             uncompressedPublicKey = key
         }
 
-        let signatureData = Data(signature)
-
-        // If malleable signatures are not allowed, enforce compact format.
-        if !allowMalleable, !isCompactFormat(signature) {
-            throw EllipticalCurveOperationsError.invalidSignatureFormat
-        }
-
-        guard let parsedSignature = try? P256.Signing.ECDSASignature(rawRepresentation: signatureData) else {
+        guard let parsedSignature = try? P256.Signing.ECDSASignature(rawRepresentation: Data(preparedSignature)) else {
             return false
         }
 
-        guard let correctedSignature = parsedSignature.normalizedForP256() else {
-            return false
-        }
-
-        return uncompressedPublicKey.isValidSignature(correctedSignature, for: Data(data))
+        return uncompressedPublicKey.isValidSignature(parsedSignature, for: Data(data))
     }
 
     /// Checks if a signature is in compact format.
@@ -83,16 +81,7 @@ public struct P256Operations {
     /// - Parameter signature: The signature to check.
     /// - Returns: `true` if the signature is in compact format, otherwise `false`.
     public static func isCompactFormat(_ signature: [UInt8]) -> Bool {
-        // ECDSA p256 signatures should be exactly 64 bytes in compact form.
-        do {
-            // Attempt to initialize a P-256 signature from compact representation.
-            let ecdsaSignature = try P256.Signing.ECDSASignature(rawRepresentation: signature)
-
-            // Convert back to raw representation and compare with input
-            return ecdsaSignature.rawRepresentation == signature.toData()
-        } catch {
-            return false
-        }
+        return ECDSASignatureHelpers.normalize(signature, curve: .p256) != nil
     }
 
     // MARK: - With SessionToken
