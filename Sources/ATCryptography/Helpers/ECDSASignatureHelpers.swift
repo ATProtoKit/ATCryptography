@@ -36,6 +36,47 @@ internal struct ECDSASignatureHelpers {
         case k256
     }
 
+    /// The resolved policy for ECDSA signature verification.
+    internal struct VerificationPolicy: Sendable {
+
+        /// The permitted signature encodings.
+        internal enum Encoding: Sendable, Equatable {
+
+            /// Only compact signatures are permitted.
+            case compact
+
+            /// Only DER-encoded signatures are permitted.
+            case der
+
+            /// Both compact and DER-encoded signatures are permitted.
+            case compactOrDER
+        }
+
+        /// Whether high-S signatures are permitted.
+        internal let allowsMalleableSignatures: Bool
+
+        /// The permitted signature encoding.
+        internal let encoding: Encoding
+
+        /// Resolves the supplied signature verification options.
+        internal init(options: VerifyOptions?) {
+            // Default to rejecting high-S signatures.
+            self.allowsMalleableSignatures = options?.areMalleableSignaturesAllowed ?? false
+
+            switch options?.format {
+                case .compact:
+                    self.encoding = .compact
+                case .der:
+                    self.encoding = .der
+                case nil:
+                    // Match the official TypeScript package's default encoding policy.
+                    self.encoding = self.allowsMalleableSignatures
+                                    ? .compactOrDER
+                                    : .compact
+            }
+        }
+    }
+
     /// Validates and normalizes a compact ECDSA signature into its low-S representation.
     ///
     /// - Parameters:
