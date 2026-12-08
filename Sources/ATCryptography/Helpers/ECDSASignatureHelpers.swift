@@ -141,4 +141,61 @@ internal struct ECDSASignatureHelpers {
 
         return normalized
     }
+
+    /// Resolves the signature encoding and prepares it for verification.
+    ///
+    /// - Parameters:
+    ///   - signature: The 64-byte compact ECDSA signature.
+    ///   - curve: The elliptic curve associated with the signature.
+    ///   - policy: The resolved policy for ECDSA signature verification.
+    ///   - decodeDER: The outcome of decoding a DER signature.
+    /// - Returns: A validated low-S signature, or `nil` if rejected.
+    ///
+    /// - Throws: An error if the signature format is invalid during strict verification.
+    internal static func prepareForVerification(
+        _ signature: [UInt8],
+        curve: Curve,
+        policy: VerificationPolicy,
+        decodeDER: ([UInt8]) -> DERDecodingResult
+    ) throws -> [UInt8]? {
+        let compactSignature: [UInt8]
+
+        // Resolve the signature's permitted encoding.
+        switch policy.encoding {
+            case .compact:
+                compactSignature = signature
+            case .der, .compactOrDER:
+                switch decodeDER(signature) {
+                    case .decoded(let decodedSignature):
+                        compactSignature = decodedSignature
+                    case .notDER:
+                        // Only allow compact fallback when the
+                        // resolved encoding policy permits it.
+                        guard policy.encoding == .compactOrDER else { return nil }
+                        compactSignature = signature
+
+                    case .invalid:
+                        return nil
+                }
+        }
+
+        return try prepareForVerification(
+            compactSignature,
+            curve: curve,
+            allowMalleable: policy.allowsMalleableSignatures
+        )
+    }
+
+    /// Represents the outcome of decoding a DER signature.
+    internal enum DERDecodingResult: Sendable {
+
+        /// The successfully decoded compact representation.
+        case decoded([UInt8])
+
+        /// The input could not be decoded as DER.
+        case notDER
+
+        /// The DER representation contains unsupported scalar values.
+        case invalid
+    }
 }
