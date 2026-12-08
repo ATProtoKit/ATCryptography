@@ -25,6 +25,11 @@ public enum ATCryptographyToolsError: Error, CustomStringConvertible {
     /// - Parameter multikey: The multikey prefix.
     case invalidBase58Encoding(multikey: String)
 
+    /// The Base58-encoded public key exceeds the permitted length.
+    ///
+    /// - Parameter maximum: The maximum permitted number of Base58 characters.
+    case base58KeyTooLong(maximum: Int)
+
     public var description: String {
         switch self {
             case .invalidDIDPrefix(let did):
@@ -33,6 +38,8 @@ public enum ATCryptographyToolsError: Error, CustomStringConvertible {
                 return "Incorrect prefix for multikey: \(multikey)"
             case .invalidBase58Encoding(let multikey):
                 return "Invalid Base58 encoding in multikey: \(multikey)"
+            case .base58KeyTooLong(let maximum):
+                return "Base58 public key exceeds the maximum length of \(maximum) characters."
         }
     }
 }
