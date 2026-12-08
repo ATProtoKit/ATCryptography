@@ -9,7 +9,7 @@ import Testing
 @testable import ATCryptography
 
 @Suite
-struct VerificationPolicySuite {
+struct `Verification Policy` {
 
     @Test(arguments: VerificationPolicyTestCase.testCases)
     func `Resolves signature verification policies`(testCase: VerificationPolicyTestCase) {
