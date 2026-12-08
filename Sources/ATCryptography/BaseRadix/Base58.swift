@@ -80,6 +80,13 @@ public struct Base58 {
     /// The base value used for encoding and decoding.
     private static let base = BigUInt(58)
 
+    /// The maximum permitted length of a Base58-encoded public key, excluding the multibase prefix.
+    ///
+    /// This limit prevents excessively large public keys from being passed to the Base58 decoder.
+    ///
+    /// - SeeAlso: [@atproto/crypto](https://github.com/bluesky-social/atproto/blob/7efcd999fe8fa2df447cc771b63c48c03a5e017d/packages/crypto/src/utils.ts)
+    private static let maximumEncodedLength: Int = 128
+
     /// Encodes binary data into a Base58-encoded string.
     ///
     /// - Parameters:
@@ -108,26 +115,82 @@ public struct Base58 {
     ///   - string: The Base58-encoded input string.
     ///   - alphabet: The Base58 alphabet to use. Defaults to `.default`.
     /// - Returns: The decoded `Data`.
-    ///
-    /// - Throws: `Base58Error.invalidCharacter` if an invalid character is encountered.
-    public static func decode(_ string: String, alphabet: Base58Alphabet = .default) throws -> Data {
-        var intData = BigUInt(0)
-
-        let leadingZeroes = string.prefix(while: { $0 == Character(UnicodeScalar(alphabet.encode[0])) }).count
-        let trimmedString = string.dropFirst(leadingZeroes)
-
-        for char in trimmedString.utf8 {
-            guard char < 128, alphabet.decode[Int(char)] != 0xFF else {
-                throw Base58Error.invalidCharacter(character: Character(UnicodeScalar(char)))
-            }
-            intData = intData * base + BigUInt(alphabet.decode[Int(char)])
-        }
-
-        var data = intData.serialize()
-        data.insert(contentsOf: Array(repeating: 0, count: leadingZeroes), at: 0)
-        return data
+    /// - Throws: `Base58Error.inputTooLong` if the input exceeds
+    ///   the permitted length, or `Base58Error.invalidCharacter`
+    ///   if an invalid character is encountered.
+    public static func decode(
+        _ string: String,
+        alphabet: Base58Alphabet = .default
+    ) throws -> Data {
+        // Delegate to the shared length-bounded decoder.
+        return try decode(
+            substring: string[...],
+            alphabet: alphabet
+        )
     }
 
+    /// Decodes a Base58-encoded substring after validating its length.
+    /// 
+    /// - Parameters:
+    ///   - substring: The Base58-encoded input substring.
+    ///   - alphabet: The Base58 alphabet to use. Defaults to `.default`.
+    /// - Returns: The decoded `Data`.
+    /// - Throws: An error if the input exceeds the permitted length
+    ///   or contains an invalid Base58 character.
+    internal static func decode(
+        substring: Substring,
+        alphabet: Base58Alphabet = .default
+    ) throws -> Data {
+        // Examine at most one byte beyond the permitted length.
+        let boundedLength = substring.utf8
+            .prefix(maximumEncodedLength + 1)
+            .count
+
+        // Reject oversized inputs before allocating a standalone
+        // String or performing arbitrary-precision arithmetic.
+        guard boundedLength <= maximumEncodedLength else {
+            throw Base58Error.inputTooLong(
+                maximum: maximumEncodedLength
+            )
+        }
+
+        // Convert the validated, bounded substring into a String.
+        let string = String(substring)
+
+        // Initialize the arbitrary-precision integer.
+        var intData = BigUInt(0)
+
+        // Identify and preserve leading zero bytes.
+        let leadingZeroes = string.prefix(while: {
+            $0 == Character(UnicodeScalar(alphabet.encode[0]))
+        }).count
+
+        let trimmedString = string.dropFirst(leadingZeroes)
+
+        // Convert each Base58 digit into its numeric representation.
+        for char in trimmedString.utf8 {
+            guard char < 128, alphabet.decode[Int(char)] != 0xFF else {
+                throw Base58Error.invalidCharacter(
+                    character: Character(UnicodeScalar(char))
+                )
+            }
+
+            // Accumulate the decoded integer using the existing algorithm.
+            intData = intData * base
+            + BigUInt(alphabet.decode[Int(char)])
+        }
+
+        // Serialize the integer into its binary representation.
+        var data = intData.serialize()
+
+        // Restore any leading zero bytes from the original input.
+        data.insert(
+            contentsOf: Array(repeating: 0, count: leadingZeroes),
+            at: 0
+        )
+
+        return data
+    }
 
     /// Encodes data with a version byte and checksum using Base58Check encoding.
     ///
@@ -190,6 +253,11 @@ public enum Base58Error: Error, LocalizedError {
     /// There's an invalid checksum in the encoding.
     case invalidChecksum
 
+    /// The Base58-encoded input exceeds the permitted length.
+    ///
+    /// - Parameter maximum: The maximum permitted number of Base58 characters.
+    case inputTooLong(maximum: Int)
+
     /// A description of each of the errors.
     public var errorDescription: String? {
         switch self {
@@ -201,6 +269,8 @@ public enum Base58Error: Error, LocalizedError {
                 return "Duplicate Base58 character: \(character)."
             case .invalidChecksum:
                 return "Invalid checksum in Base58Check encoding."
+            case .inputTooLong(let maximum):
+                return "Base58 input exceeds the maximum length of \(maximum) characters."
         }
     }
 }

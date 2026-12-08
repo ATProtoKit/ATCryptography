@@ -14,6 +14,8 @@ struct `Base58 public key length limit` {
 
     private static let oversizedMultikey = "z" + String(repeating: "a", count: 200_000)
 
+    // Taken from @atproto/crypto (key-length.test.ts):
+    // https://github.com/bluesky-social/atproto/blob/7efcd999fe8fa2df447cc771b63c48c03a5e017d/packages/crypto/tests/key-length.test.ts
     @Test(arguments: KeyLengthTestCase.allCases)
     func `Rejects oversized public keys`(testCase: KeyLengthTestCase) async {
         let multikey = Self.oversizedMultikey
@@ -33,6 +35,10 @@ struct `Base58 public key length limit` {
                         didKey: didKey,
                         data: [UInt8](repeating: 0, count: 32),
                         signature: [UInt8](repeating: 0, count: 64)
+                    )
+                case .multibaseToBytes:
+                    _ = try Multibase.multibaseToBytes(
+                        multibase: multikey
                     )
             }
 

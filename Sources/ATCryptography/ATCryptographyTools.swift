@@ -10,13 +10,6 @@ import Foundation
 /// Utility methods for handling DIDs, multikeys, and byte arrays in the AT Protocol.
 public struct ATCryptographyTools {
 
-    /// The maximum permitted length of a Base58-encoded public key, excluding the multibase prefix.
-    ///
-    /// This limit prevents excessively large public keys from being passed to the Base58 decoder.
-    ///
-    /// - SeeAlso: [@atproto/crypto](https://github.com/bluesky-social/atproto/blob/7efcd999fe8fa2df447cc771b63c48c03a5e017d/packages/crypto/src/utils.ts)
-    private static let maximumBase58KeyLength: Int = 128
-
     /// Extracts the multikey portion from a DID string.
     ///
     /// - Parameter did: The DID string, which must start with the `did:key:` prefix.
@@ -66,28 +59,21 @@ public struct ATCryptographyTools {
         return Array(bytes.prefix(prefix.count)) == prefix
     }
 
-    /// Decodes a Base58-encoded public key after validating its length.
+    /// Decodes a length-bounded Base58-encoded public key.
     ///
     /// - Parameter string: The Base58-encoded public key, excluding the multibase prefix.
     /// - Returns: The decoded public key bytes.
     ///
-    /// - Throws: `ATCryptographyToolsError.base58KeyTooLong` if the key exceeds the permitted length,
-    /// or an error
-    /// if Base58 decoding fails.
+    /// - Throws: `ATCryptographyToolsError.base58KeyTooLong` if the key exceeds the permitted length, or an
+    /// error if Base58 decoding fails.
     internal static func base58ToKeyBytes(_ string: Substring) throws -> [UInt8] {
-        // Examine at most one byte beyond the permitted length.
-        let boundedLength = string.utf8
-            .prefix(maximumBase58KeyLength + 1)
-            .count
+        do {
+            // Delegate length validation and decoding to Base58.
+            let decodedData = try Base58.decode(substring: string)
+            return [UInt8](decodedData)
 
-        // Reject oversized keys before performing Base58 decoding.
-        guard boundedLength <= maximumBase58KeyLength else {
-            throw ATCryptographyToolsError.base58KeyTooLong(maximum: maximumBase58KeyLength)
+        } catch Base58Error.inputTooLong(let maximum) {
+            throw ATCryptographyToolsError.base58KeyTooLong(maximum: maximum)
         }
-
-        // Delegate decoding to the existing Base58 implementation.
-        let decodedData = try Base58.decode(String(string))
-
-        return [UInt8](decodedData)
     }
 }

@@ -15,13 +15,33 @@ public struct Multibase: Sendable {
     /// - Parameter multibase: The multibase-encoded string.
     /// - Returns: The decoded bytes as `[UInt8]`.
     ///
-    /// - Throws: `MultibaseError.unsupportedMultibase` if the encoding is not recognized.
+    /// - Throws: `ATCryptographyToolsError.base58KeyTooLong`, if a Base58 payload exceeds the
+    /// permitted length,\
+    /// \
+    ///   `MultibaseError.unsupportedMultibase`, if the encoding is not recognized or the payload cannot
+    ///   be decoded.
     public static func multibaseToBytes(multibase: String) throws -> [UInt8] {
         guard let base = multibase.first else {
             throw MultibaseError.unsupportedMultibase(multiBase: multibase)
         }
 
-        let key = String(multibase.dropFirst())
+        let payload = multibase.dropFirst()
+
+        // Handle Base58 public key decoding before creating a standalone String from the payload.
+        if base == base58MultibasePrefix {
+            do {
+                return try ATCryptographyTools.base58ToKeyBytes(payload)
+
+            } catch ATCryptographyToolsError.base58KeyTooLong(let maximum) {
+                throw ATCryptographyToolsError.base58KeyTooLong(maximum: maximum)
+
+            } catch {
+                throw MultibaseError.unsupportedMultibase(multiBase: String(payload))
+            }
+        }
+
+        // Preserve the existing behaviour for other multibase encodings.
+        let key = String(payload)
 
         switch base {
             case "f":
@@ -48,13 +68,6 @@ public struct Multibase: Sendable {
                 }
 
                 return [UInt8](data)
-            case "z":
-                do {
-                    let data = try Base58.decode(key)
-                    return [UInt8](data)
-                } catch {
-                    throw MultibaseError.unsupportedMultibase(multiBase: key)
-                }
             case "m":
                 guard let data = Data(base64Encoded: key) else {
                     throw MultibaseError.unsupportedMultibase(multiBase: key)
