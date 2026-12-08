@@ -39,15 +39,21 @@ struct `Signatures` {
     }
 
     @Test(arguments: [
+        "ES256", "ES256K"
+    ], [
         VerifyOptions(format: .der),
         VerifyOptions(areMalleableSignaturesAllowed: true),
         VerifyOptions(areMalleableSignaturesAllowed: true, format: .der)
     ])
-    func `Verifies p256 DER signatures`(options: VerifyOptions) async throws {
+    func `Verifies DER signatures`(
+        algorithm: String,
+        options: VerifyOptions
+    ) async throws {
+        // Retrieve the official DER fixture for the supplied algorithm.
         let signatureVector = try #require(
             SignatureHelpers.TestVectorEnum.signatureVectors.first(
                 where: {
-                    $0.algorithm == "ES256"
+                    $0.algorithm == algorithm
                     && $0.tags.contains("der-encoded")
                 }
             )
