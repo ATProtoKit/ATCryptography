@@ -93,21 +93,36 @@ public protocol DIDKeyPlugin: Sendable {
     static func decompress(publicKey: [UInt8]) throws -> [UInt8]
 }
 
-/// Options for signature verification.
+/// Options for cryptographic signature verification.
 ///
 /// This includes optional settings for allowing malleable signatures.
-public struct VerifyOptions {
+public struct VerifyOptions: Sendable {
 
-    /// Whether to allow malleable signatures.
-    ///
-    /// If `true`, the verification process will not strictly reject signatures
-    /// that have a malleable representation.
+    /// Whether high-S signatures are permitted during verification.
     public let areMalleableSignaturesAllowed: Bool?
 
-    /// Initializes verification options.
+    /// The required encoding of the signature. Optional.
     ///
-    /// - Parameter areMalleableSignaturesAllowed: Whether to allow malleable signatures (defaults to `false`).
-    public init(areMalleableSignaturesAllowed: Bool? = false) {
+    /// If `nil`, the encoding policy is determined by whether malleable signatures are permitted.
+    public let format: SignatureFormat?
+
+    /// Creates an instance of `VerifyOptions`.
+    ///
+    /// - Parameters:
+    ///   - areMalleableSignaturesAllowed: Whether high-S signatures are permitted. Defaults to `false`.
+    ///   - format: The required signature encoding. Defaults to `nil`.
+    public init(areMalleableSignaturesAllowed: Bool? = false, format: SignatureFormat? = nil) {
         self.areMalleableSignaturesAllowed = areMalleableSignaturesAllowed
+        self.format = format
+    }
+
+    /// The supported ECDSA signature encoding formats.
+    public enum SignatureFormat: Sendable {
+
+        /// A fixed-width concatenation of the signature scalars.
+        case compact
+
+        /// An ASN.1 Distinguished Encoding Rules representation.
+        case der
     }
 }
