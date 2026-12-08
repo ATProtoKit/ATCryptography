@@ -9,7 +9,7 @@ import Foundation
 import Testing
 @testable import ATCryptography
 
-internal struct SignatureHelpers {
+internal struct SignatureHelpers: Sendable {
 
     enum TestVectorEnum {
         public static var signatureVectors: [TestVector] {
@@ -93,5 +93,64 @@ internal struct SignatureHelpers {
 
         let decodedValue = Data(base64Encoded: paddedValue)
         return try #require(decodedValue)
+    }
+
+    internal enum VerificationPolicyCase: CaseIterable, Sendable {
+
+        case defaultStrict
+
+        case strictCompact
+
+        case permissiveAutomatic
+
+        case permissiveCompact
+
+        case strictDER
+
+        case permissiveDER
+
+        internal var options: VerifyOptions? {
+            switch self {
+                case .defaultStrict:
+                    return nil
+                case .strictCompact:
+                    return VerifyOptions(areMalleableSignaturesAllowed: false, format: .compact)
+                case .permissiveAutomatic:
+                    return VerifyOptions(areMalleableSignaturesAllowed: true)
+                case .permissiveCompact:
+                    return VerifyOptions(areMalleableSignaturesAllowed: true, format: .compact)
+                case .strictDER:
+                    return VerifyOptions(areMalleableSignaturesAllowed: false, format: .der)
+                case .permissiveDER:
+                    return VerifyOptions(areMalleableSignaturesAllowed: true, format: .der)
+            }
+        }
+
+        internal func expectedValidity(for vector: TestVector) -> Bool {
+            // Identify the fixture's signature characteristics.
+            let isHighS = vector.tags.contains("high-s")
+            let isDER = vector.tags.contains("der-encoded")
+
+            // Define the expected behaviour independently of ATCryptography's production implementation.
+            switch self {
+                case .defaultStrict, .strictCompact:
+                    return vector.isSignatureValid
+                case .permissiveAutomatic:
+                    return vector.isSignatureValid || isHighS || isDER
+                case .permissiveCompact:
+                    return vector.isSignatureValid || isHighS
+                case .strictDER, .permissiveDER:
+                    return isDER
+            }
+        }
+
+        internal func allowsFormatError(for vector: TestVector) -> Bool {
+            switch self {
+                case .defaultStrict, .strictCompact:
+                    return vector.tags.contains("der-encoded")
+                default:
+                    return false
+            }
+        }
     }
 }
