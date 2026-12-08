@@ -107,7 +107,8 @@ public struct Multibase: Sendable {
                 return "B\(Base32.encodeUpper(bytes))"
             case .base58btc:
                 let data = Data(bytes)
-                return "z\(Base58.encode(data))"
+                let encoded = try Base58.encode(data)
+                return String(base58MultibasePrefix) + encoded
             case .base64:
                 let data = Data(bytes)
                 return "m\(data.base64EncodedString())"

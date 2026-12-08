@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import BigInt
 
 /// Represents a Base58 encoding alphabet.
 ///
@@ -21,24 +20,29 @@ public struct Base58Alphabet: Sendable {
     public static let `default` = Base58Alphabet("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz")
 
     /// An array representing the encoding character set.
-    public var encode: [UInt8] = Array(repeating: 0, count: 58)
+    public let encode: [UInt8]
 
     /// An array used for decoding Base58 characters back into their index values.
-    public var decode: [UInt8] = Array(repeating: 0xFF, count: 128)
+    public let decode: [UInt8]
 
-    /// Initializes a `Base58Alphabet` with a given character set.
-    ///
-    /// Since the ``create(alphabet:)`` method is the only way to invoke the initializer,
-    /// the resulting alphabet is garanteed to have a unique, 58-character ASCII alphabet.
+    /// Creates an instance of `Base58Alphabet` using a validated character set.
     ///
     /// - Parameter alphabet: A string containing exactly 58 unique ASCII characters.
     private init(_ alphabet: String) {
-        let bytes = alphabet.utf8.map { UInt8($0) }
+        let bytes = Array(alphabet.utf8)
 
-        for (i, byte) in bytes.enumerated() {
-            encode[i] = byte
-            decode[Int(byte)] = UInt8(i)
+        // Initialize the decoding lookup table.
+        // 0xFF represents an unsupported character.
+        var lookup = [UInt8](repeating: 0xFF, count: 128)
+
+        // Associate each ASCII character with its Base58 digit.
+        for (index, byte) in bytes.enumerated() {
+            lookup[Int(byte)] = UInt8(index)
         }
+
+        // Assign the immutable lookup tables.
+        self.encode = bytes
+        self.decode = lookup
     }
 
     /// Creates a custom Base58 alphabet.
@@ -51,25 +55,26 @@ public struct Base58Alphabet: Sendable {
     ///           `Base58Error.invalidCharacter` if a non-ASCII character is present.
     ///           `Base58Error.duplicateCharacter` if duplicate characters exist.
     public static func create(alphabet: String) throws -> Base58Alphabet {
+        // Require exactly 58 characters.
         guard alphabet.count == 58 else {
             throw Base58Error.invalidNumberOfCharacters
         }
 
         var seenCharacters = Set<Character>()
 
-        for char in alphabet {
-            // Ensure ASCII-only characters
-            guard char.isASCII else {
-                throw Base58Error.invalidCharacter(character: char)
+        for character in alphabet {
+            // Ensure each character occupies exactly one ASCII byte.
+            guard character.isASCII, character.utf8.count == 1 else {
+                throw Base58Error.invalidCharacter(character: character)
             }
 
-            // Ensure no duplicate characters
-            guard seenCharacters.insert(char).inserted else {
-                throw Base58Error.duplicateCharacter(character: char)
+            // Ensure every alphabet character is unique.
+            guard seenCharacters.insert(character).inserted else {
+                throw Base58Error.duplicateCharacter(character: character)
             }
         }
 
-        // If all checks pass, initialize the Base58Alphabet instance
+        // Construct the alphabet only after successful validation.
         return Base58Alphabet(alphabet)
     }
 }
@@ -77,12 +82,15 @@ public struct Base58Alphabet: Sendable {
 /// Provides Base58 encoding and decoding functionalities.
 public struct Base58 {
 
-    /// The base value used for encoding and decoding.
-    private static let base = BigUInt(58)
+    /// The radix used for Base58-encoded digits.
+    private static let base58Radix: UInt16 = 58
 
-    /// The maximum permitted length of a Base58-encoded public key, excluding the multibase prefix.
+    /// The radix used for binary byte representations.
+    private static let binaryRadix: UInt16 = 256
+
+    /// The maximum permitted length of a Base58-encoded string.
     ///
-    /// This limit prevents excessively large public keys from being passed to the Base58 decoder.
+    /// Applies to both encoding and decoding operations.
     ///
     /// - SeeAlso: [@atproto/crypto](https://github.com/bluesky-social/atproto/blob/7efcd999fe8fa2df447cc771b63c48c03a5e017d/packages/crypto/src/utils.ts)
     private static let maximumEncodedLength: Int = 128
@@ -91,22 +99,41 @@ public struct Base58 {
     ///
     /// - Parameters:
     ///   - data: The input data to encode.
-    ///   - alphabet: The Base58 alphabet to use Defaults to `.default`.
+    ///   - alphabet: The Base58 alphabet to use. Defaults to `.default`.
     /// - Returns: A Base58-encoded string.
-    public static func encode(_ data: Data, alphabet: Base58Alphabet = .default) -> String {
-        var intData = BigUInt(data)
-        var result = [UInt8]()
-
-        while intData > 0 {
-            let (quotient, remainder) = intData.quotientAndRemainder(dividingBy: base)
-            result.append(alphabet.encode[Int(remainder)])
-            intData = quotient
+    ///
+    /// - Throws: `Base58Error.outputTooLong` if the resulting Base58 representation exceeds the
+    /// permitted length.
+    public static func encode(_ data: Data, alphabet: Base58Alphabet = .default) throws -> String {
+        // Reject inputs that cannot possibly fit within the maximum encoded length.
+        guard data.count <= maximumEncodedLength else {
+            throw Base58Error.outputTooLong(maximum: maximumEncodedLength)
         }
 
-        result.append(contentsOf: data.prefix(while: { $0 == 0 }).map { _ in alphabet.encode[0] })
-        result.reverse()
+        // Count leading zero bytes so they can be preserved independently of numeric conversion.
+        let leadingZeroes = data.prefix(while: {
+            $0 == 0
+        }).count
 
-        return String(decoding: result, as: UTF8.self)
+        // Convert the remaining bytes from base 256 to base 58.
+        let digits = convertDigits(data.dropFirst(leadingZeroes), from: binaryRadix, to: base58Radix)
+
+        // Ensure the complete representation fits within the limit.
+        guard leadingZeroes + digits.count <= maximumEncodedLength else {
+            throw Base58Error.outputTooLong(maximum: maximumEncodedLength)
+        }
+
+        // Represent each leading zero byte using the first character of the selected alphabet.
+        var encoded = [UInt8](repeating: alphabet.encode[0], count: leadingZeroes)
+
+        // Translate numeric Base58 digits into ASCII characters.
+        encoded.append(contentsOf: digits.map {
+                alphabet.encode[Int($0)]
+            }
+        )
+
+        // Construct the final encoded string.
+        return String(decoding: encoded, as: UTF8.self)
     }
 
     /// Decodes a Base58-encoded string back into binary data.
@@ -130,13 +157,15 @@ public struct Base58 {
     }
 
     /// Decodes a Base58-encoded substring after validating its length.
-    /// 
+    ///
     /// - Parameters:
     ///   - substring: The Base58-encoded input substring.
     ///   - alphabet: The Base58 alphabet to use. Defaults to `.default`.
     /// - Returns: The decoded `Data`.
-    /// - Throws: An error if the input exceeds the permitted length
-    ///   or contains an invalid Base58 character.
+    ///
+    /// - Throws: `Base58Error.inputTooLong`, if the input exceeds the permitted length.\
+    /// \
+    /// `Base58Error.invalidCharacter`, if an invalid character is encountered.
     internal static func decode(
         substring: Substring,
         alphabet: Base58Alphabet = .default
@@ -146,50 +175,36 @@ public struct Base58 {
             .prefix(maximumEncodedLength + 1)
             .count
 
-        // Reject oversized inputs before allocating a standalone
-        // String or performing arbitrary-precision arithmetic.
+        // Reject oversized inputs before performing base conversion.
         guard boundedLength <= maximumEncodedLength else {
-            throw Base58Error.inputTooLong(
-                maximum: maximumEncodedLength
-            )
+            throw Base58Error.inputTooLong(maximum: maximumEncodedLength)
         }
 
-        // Convert the validated, bounded substring into a String.
-        let string = String(substring)
+        // Prepare an array for the numeric Base58 digits.
+        var digits = [UInt8]()
+        digits.reserveCapacity(boundedLength)
 
-        // Initialize the arbitrary-precision integer.
-        var intData = BigUInt(0)
-
-        // Identify and preserve leading zero bytes.
-        let leadingZeroes = string.prefix(while: {
-            $0 == Character(UnicodeScalar(alphabet.encode[0]))
-        }).count
-
-        let trimmedString = string.dropFirst(leadingZeroes)
-
-        // Convert each Base58 digit into its numeric representation.
-        for char in trimmedString.utf8 {
-            guard char < 128, alphabet.decode[Int(char)] != 0xFF else {
-                throw Base58Error.invalidCharacter(
-                    character: Character(UnicodeScalar(char))
-                )
+        // Validate and translate each encoded character.
+        for byte in substring.utf8 {
+            guard byte < 128, alphabet.decode[Int(byte)] != 0xFF else {
+                throw Base58Error.invalidCharacter(character: Character(UnicodeScalar(byte)))
             }
 
-            // Accumulate the decoded integer using the existing algorithm.
-            intData = intData * base
-            + BigUInt(alphabet.decode[Int(char)])
+            digits.append(alphabet.decode[Int(byte)])
         }
 
-        // Serialize the integer into its binary representation.
-        var data = intData.serialize()
+        // Count leading zero digits to preserve their
+        // corresponding zero bytes.
+        let leadingZeroes = digits.prefix(while: {
+            $0 == 0
+        }).count
 
-        // Restore any leading zero bytes from the original input.
-        data.insert(
-            contentsOf: Array(repeating: 0, count: leadingZeroes),
-            at: 0
-        )
+        // Convert the remaining digits from base 58 to base 256.
+        let bytes = convertDigits(digits.dropFirst(leadingZeroes), from: base58Radix, to: binaryRadix)
+        var decoded = Data(repeating: 0, count: leadingZeroes)
+        decoded.append(contentsOf: bytes)
 
-        return data
+        return decoded
     }
 
     /// Encodes data with a version byte and checksum using Base58Check encoding.
@@ -199,12 +214,30 @@ public struct Base58 {
     ///   - version: The version byte to prepend.
     ///   - alphabet: The Base58 alphabet to use. Defaults to `.default`.
     /// - Returns: A Base58Check-encoded string.
-    public static func encodeCheck(_ data: Data, version: UInt8, alphabet: Base58Alphabet = .default) -> String {
+    ///
+    /// - Throws: `Base58Error.outputTooLong` if the resulting representation exceeds the permitted length.
+    public static func encodeCheck(
+        _ data: Data,
+        version: UInt8,
+        alphabet: Base58Alphabet = .default
+    ) throws -> String {
+        // Reserve space for the version byte and four-byte checksum.
+        let overhead = 5
+
+        // Reject inputs that cannot fit before constructing or hashing the complete payload.
+        guard data.count <= maximumEncodedLength - overhead else {
+            throw Base58Error.outputTooLong(maximum: maximumEncodedLength)
+        }
+
+        // Prepend the version byte.
         var payload = Data([version]) + data
+
+        // Compute and append the existing four-byte checksum.
         let checksum = payload.checksum()
         payload.append(contentsOf: checksum)
 
-        return encode(payload, alphabet: alphabet)
+        // Delegate encoding and final length validation to Base58.
+        return try encode(payload, alphabet: alphabet)
     }
 
     /// Decodes a Base58Check-encoded string into its original data and version byte.
@@ -232,6 +265,56 @@ public struct Base58 {
 
         return (version, payload.dropFirst())
     }
+
+    /// Converts numeric digits from one radix to another.
+    ///
+    /// Input digits are supplied in most-significant-first order. The intermediate representation stores
+    /// digits in least-significant-first order to simplify carry propagation.
+    ///
+    /// This implementation is intended for conversion between radix 58 and radix 256.
+    ///
+    /// - SeeAlso: [Bitcoin Core v28.0](https://github.com/bitcoin/bitcoin/blob/v28.0/src/base58.cpp)
+    /// - SeeAlso: [base-x v4.0.0](https://github.com/cryptocoinjs/base-x/blob/v4.0.0/src/index.js)
+    ///
+    /// - Parameters:
+    ///   - digits: The numeric digits to convert.
+    ///   - sourceRadix: The radix of the input digits.
+    ///   - destinationRadix: The radix of the resulting digits.
+    /// - Returns: Converted digits in most-significant-first order.
+    private static func convertDigits<Digits: Sequence>(
+        _ digits: Digits,
+        from sourceRadix: UInt16,
+        to destinationRadix: UInt16
+    ) -> [UInt8] where Digits.Element == UInt8 {
+        // Store the converted digits in least-significant-first order.
+        var converted = [UInt8]()
+
+        // Process each source digit from most to least significant.
+        for digit in digits {
+            // Introduce the next source digit into the carry.
+            var carry = UInt16(digit)
+
+            // Multiply the existing value by the source radix and propagate the carry through its digits.
+            for index in converted.indices {
+                let value = UInt16(converted[index]) * sourceRadix + carry
+
+                // Store the remainder in the destination radix.
+                converted[index] = UInt8(value % destinationRadix)
+
+                // Propagate the quotient to the next digit.
+                carry = value / destinationRadix
+            }
+
+            // Append additional digits until the carry is exhausted.
+            while carry > 0 {
+                converted.append(UInt8(carry % destinationRadix))
+                carry /= destinationRadix
+            }
+        }
+
+        // Restore most-significant-first ordering.
+        return Array(converted.reversed())
+    }
 }
 
 /// An error type related to Base58.
@@ -258,7 +341,11 @@ public enum Base58Error: Error, LocalizedError {
     /// - Parameter maximum: The maximum permitted number of Base58 characters.
     case inputTooLong(maximum: Int)
 
-    /// A description of each of the errors.
+    /// The Base58-encoded output exceeds the permitted length.
+    ///
+    /// - Parameter maximum: The maximum permitted number of Base58 characters.
+    case outputTooLong(maximum: Int)
+
     public var errorDescription: String? {
         switch self {
             case .invalidNumberOfCharacters:
@@ -271,6 +358,8 @@ public enum Base58Error: Error, LocalizedError {
                 return "Invalid checksum in Base58Check encoding."
             case .inputTooLong(let maximum):
                 return "Base58 input exceeds the maximum length of \(maximum) characters."
+            case .outputTooLong(let maximum):
+                return "Base58 output exceeds the maximum length of \(maximum) characters."
         }
     }
 }

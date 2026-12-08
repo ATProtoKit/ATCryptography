@@ -43,7 +43,7 @@ public struct DIDKey {
 
         let prefixedBytes = plugin.prefix + (try plugin.compress(publicKey: keyBytes))
 
-        return String(base58MultibasePrefix) + Base58.encode(Data(prefixedBytes))
+        return try String(base58MultibasePrefix) + Base58.encode(Data(prefixedBytes))
     }
 
     /// Parses a `did:key` string and returns the associated JWT algorithm and key bytes.

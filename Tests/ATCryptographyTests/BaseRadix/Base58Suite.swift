@@ -13,10 +13,10 @@ import Testing
 struct `Base58 Encoding and Decoding` {
 
     @Test
-    func `Encodes a Data object to a Base58-encoded string`() {
+    func `Encodes a Data object to a Base58-encoded string`() throws {
         let input: [UInt8] = [0x02, 0x6f, 0x55, 0x60, 0x84, 0xa5, 0x75, 0x5e, 0x9c, 0x8b, 0x8f, 0x0b]
         let expectedOutput = "3fa85f6457174562"
-        #expect(Base58.encode(Data(input)) == expectedOutput)
+        try #expect(Base58.encode(Data(input)) == expectedOutput)
     }
 
     @Test
