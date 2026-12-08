@@ -37,4 +37,32 @@ struct `Signatures` {
             #expect(signatureVector.isSignatureValid == false)
         }
     }
+
+    @Test(arguments: [
+        VerifyOptions(format: .der),
+        VerifyOptions(areMalleableSignaturesAllowed: true),
+        VerifyOptions(areMalleableSignaturesAllowed: true, format: .der)
+    ])
+    func `Verifies p256 DER signatures`(options: VerifyOptions) async throws {
+        let signatureVector = try #require(
+            SignatureHelpers.TestVectorEnum.signatureVectors.first(
+                where: {
+                    $0.algorithm == "ES256"
+                    && $0.tags.contains("der-encoded")
+                }
+            )
+        )
+
+        let message = try SignatureHelpers.decodeBase64Fixture(signatureVector.base64Message)
+        let signature = try SignatureHelpers.decodeBase64Fixture(signatureVector.base64Signature)
+        let isSignatureValid = try await SignatureVerifier.verifySignature(
+            didKey: signatureVector.publicDIDKey,
+            data: Array(message),
+            signature: Array(signature),
+            options: options,
+            jwtAlgorithm: signatureVector.algorithm
+        )
+
+        #expect(isSignatureValid)
+    }
 }
