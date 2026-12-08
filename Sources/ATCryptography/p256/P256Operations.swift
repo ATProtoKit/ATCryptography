@@ -43,12 +43,13 @@ public struct P256Operations {
     ///
     /// - Throws: An error if signature verification fails.
     public static func verifySignature(publicKey: [UInt8], data: [UInt8], signature: [UInt8], options: VerifyOptions? = nil) async throws -> Bool {
-        let allowMalleable = options?.areMalleableSignaturesAllowed ?? false
+        let policy = ECDSASignatureHelpers.VerificationPolicy(options: options)
 
         guard let preparedSignature = try ECDSASignatureHelpers.prepareForVerification(
             signature,
             curve: .p256,
-            allowMalleable: allowMalleable
+            policy: policy,
+            decodeDER: decodeDERSignature
         ) else {
             return false
         }
