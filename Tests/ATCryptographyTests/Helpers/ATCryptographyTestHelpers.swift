@@ -72,7 +72,35 @@ internal struct SignatureHelpers: Sendable {
         }
     }
 
-    internal struct TestVector {
+    internal struct TestVector: CustomTestStringConvertible {
+
+        internal var testDescription: String {
+            // Rename the algorithm name.
+            let algorithmName: String
+
+            switch algorithm {
+                case "ES256":
+                    algorithmName = "p256"
+                case "ES256K":
+                    algorithmName = "k256"
+                default:
+                    algorithmName = "Other"
+            }
+
+            // Identifies DER-encoded signatures.
+            if tags.contains("der-encoded") {
+                return "\(algorithmName) (DER)"
+            }
+
+            // Identify high-S signatures.
+            if tags.contains("high-s") {
+                return "\(algorithmName) (High-S)"
+            }
+
+            // Identify standard low-S signatures.
+            return "\(algorithmName) (Low-S)"
+        }
+
         public let algorithm: String
         public let publicDIDKey: String
         public let publicMultibaseKey: String
@@ -95,7 +123,24 @@ internal struct SignatureHelpers: Sendable {
         return try #require(decodedValue)
     }
 
-    internal enum VerificationPolicyCase: CaseIterable, Sendable {
+    internal enum VerificationPolicyCase: CaseIterable, Sendable, CustomTestStringConvertible {
+
+        internal var testDescription: String {
+            switch self {
+                case .defaultStrict:
+                    return "Default Strict"
+                case .strictCompact:
+                    return "Strict Compact"
+                case .permissiveAutomatic:
+                    return "Permissive Automatic"
+                case .permissiveCompact:
+                    return "Permissive Compact"
+                case .strictDER:
+                    return "Strict DER"
+                case .permissiveDER:
+                    return "Permissive DER"
+            }
+        }
 
         case defaultStrict
 
