@@ -133,4 +133,38 @@ public struct P256Operations {
 
         return try await P256Operations.verifySignature(publicKey: publicKey, data: data, signature: [UInt8](signature), options: options)
     }
+
+    /// Decodes a DER signature into its compact representation.
+    ///
+    /// TODO: Add proper documentation.
+    private static func decodeDERSignature(
+        _ signature: [UInt8]
+    ) -> ECDSASignatureHelpers.DERDecodingResult {
+        // Reject lengths outside the possible range of
+        // canonical P-256 DER signatures.
+        guard (8...72).contains(signature.count) else {
+            return .notDER
+        }
+
+        do {
+            // Delegate DER decoding entirely to Swift Crypto.
+            let parsedSignature = try P256.Signing.ECDSASignature(
+                derRepresentation: Data(signature)
+            )
+
+            // Ensure the original representation is canonical DER.
+            guard parsedSignature.derRepresentation == Data(signature) else {
+                return .notDER
+            }
+
+            // Return the fixed-width compact representation.
+            return .decoded(
+                Array(parsedSignature.rawRepresentation)
+            )
+        } catch CryptoKitError.incorrectParameterSize {
+            return .invalid
+        } catch {
+            return .notDER
+        }
+    }
 }
