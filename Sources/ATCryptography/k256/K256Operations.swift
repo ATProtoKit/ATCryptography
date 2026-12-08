@@ -123,4 +123,44 @@ public struct K256Operations {
 
         return try await K256Operations.verifySignature(publicKey: publicKey, data: data, signature: [UInt8](signature), options: options)
     }
+
+    /// Decodes a DER signature into its compact representation.
+    ///
+    /// - Parameter signature: The DER-encoded signature.
+    /// - Returns: The result of decoding the signature.
+    private static func decodeDERSignature(
+        _ signature: [UInt8]
+    ) -> ECDSASignatureHelpers.DERDecodingResult {
+        // Reject lengths outside the possible range of
+        // canonical, valid K-256 DER signatures.
+        guard (8...72).contains(signature.count) else {
+            return .notDER
+        }
+
+        // Delegate DER parsing to libsecp256k1.
+        guard let parsedSignature = try? secp256k1.Signing.ECDSASignature(
+            derRepresentation: Data(signature)
+        ) else {
+            return .notDER
+        }
+
+        do {
+            // Ensure the decoded signature retains its original
+            // canonical DER representation.
+            let derRepresentation = try parsedSignature.derRepresentation
+
+            guard derRepresentation == Data(signature) else {
+                return .invalid
+            }
+
+            // Obtain the fixed-width compact representation.
+            let compactRepresentation = try parsedSignature.compactRepresentation
+
+            return .decoded(Array(compactRepresentation))
+        } catch {
+            // Do not attempt another encoding after DER
+            // parsing has already succeeded.
+            return .invalid
+        }
+    }
 }
