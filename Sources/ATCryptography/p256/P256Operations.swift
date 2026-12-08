@@ -137,7 +137,8 @@ public struct P256Operations {
 
     /// Decodes a DER signature into its compact representation.
     ///
-    /// TODO: Add proper documentation.
+    /// - Parameter signature: The byte representation of the DER-encoded signature.
+    /// - Returns: The outcome of decoding a DER signature.
     private static func decodeDERSignature(
         _ signature: [UInt8]
     ) -> ECDSASignatureHelpers.DERDecodingResult {
