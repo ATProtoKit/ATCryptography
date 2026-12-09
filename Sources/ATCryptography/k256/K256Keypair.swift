@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@preconcurrency import secp256k1
+import P256K
 
 /// A cryptographic keypair for k256.
 public struct K256Keypair: ExportableKeypair, Sendable {
@@ -15,13 +15,13 @@ public struct K256Keypair: ExportableKeypair, Sendable {
     public let jwtAlgorithm: String = k256JWTAlgorithm
 
     /// The private key used for signing.
-    private let privateKey: secp256k1.Signing.PrivateKey
+    private let privateKey: P256K.Signing.PrivateKey
 
     /// Indicates whether the private key can be exported.
     private let isExportable: Bool
 
     /// The public key corresponding to the private key.
-    private let publicKey: secp256k1.Signing.PublicKey
+    private let publicKey: P256K.Signing.PublicKey
 
     /// Initializes a `K256Keypair` with a given private key.
     ///
@@ -31,7 +31,7 @@ public struct K256Keypair: ExportableKeypair, Sendable {
     ///
     /// - Throws: An error if the private key is invalid.
     private init(privateKey: [UInt8], isExportable: Bool) throws {
-        self.privateKey = try secp256k1.Signing.PrivateKey(dataRepresentation: privateKey, format: .uncompressed)
+        self.privateKey = try P256K.Signing.PrivateKey(dataRepresentation: privateKey, format: .uncompressed)
         self.publicKey = self.privateKey.publicKey
         self.isExportable = isExportable
     }
@@ -45,7 +45,7 @@ public struct K256Keypair: ExportableKeypair, Sendable {
     /// Defaults to `false`.
     /// - Returns: A new `K256Keypair` instance.
     public static func create(isExportable: Bool = false) throws -> K256Keypair {
-        let privateKey = try secp256k1.Signing.PrivateKey(format: .uncompressed)
+        let privateKey = try P256K.Signing.PrivateKey(format: .uncompressed)
         return try K256Keypair(privateKey: Array(privateKey.dataRepresentation), isExportable: isExportable)
     }
 

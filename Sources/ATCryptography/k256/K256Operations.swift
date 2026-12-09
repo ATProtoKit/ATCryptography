@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import secp256k1
+import P256K
 
 /// A collection of cryptographic operations related to k256.
 public struct K256Operations {
@@ -54,13 +54,13 @@ public struct K256Operations {
             return false
         }
 
-        guard let publicKey = try? secp256k1.Signing.PublicKey(dataRepresentation: publicKey, format: .compressed) else {
+        guard let publicKey = try? P256K.Signing.PublicKey(dataRepresentation: publicKey, format: .compressed) else {
             throw EllipticalCurveOperationsError.invalidPublicKey
         }
 
         // Construct the signature from its validated
         // 64-byte compact representation.
-        guard let parsedSignature = try? secp256k1.Signing.ECDSASignature(compactRepresentation: Data(preparedSignature)) else {
+        guard let parsedSignature = try? P256K.Signing.ECDSASignature(compactRepresentation: Data(preparedSignature)) else {
             return false
         }
 
@@ -139,7 +139,7 @@ public struct K256Operations {
         }
 
         // Delegate DER parsing to libsecp256k1.
-        guard let parsedSignature = try? secp256k1.Signing.ECDSASignature(
+        guard let parsedSignature = try? P256K.Signing.ECDSASignature(
             derRepresentation: Data(signature)
         ) else {
             return .notDER

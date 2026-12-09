@@ -7,7 +7,7 @@
 
 import Foundation
 import Crypto
-import secp256k1
+import P256K
 
 /// The prefix used to indicate Base58 multibase encoding.
 public let base58MultibasePrefix: Character = "z"

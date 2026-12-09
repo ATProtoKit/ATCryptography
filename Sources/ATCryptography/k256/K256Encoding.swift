@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import secp256k1
+import P256K
 
 /// A collection of utility methods for handling k256 public key encoding.
 public struct K256Encoding {

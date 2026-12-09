@@ -7,7 +7,7 @@
 
 import Foundation
 import Crypto
-import secp256k1
+import P256K
 
 extension P256.Signing.ECDSASignature {
 
@@ -29,12 +29,12 @@ extension P256.Signing.ECDSASignature {
     }
 }
 
-extension secp256k1.Signing.ECDSASignature {
+extension P256K.Signing.ECDSASignature {
 
     /// Returns the canonical low-S representation of the signature.
     ///
     /// - Returns: A normalized signature, or `nil` if normalization fails.
-    public func normalizedForK256() -> secp256k1.Signing.ECDSASignature? {
+    public func normalizedForK256() -> P256K.Signing.ECDSASignature? {
         guard self.dataRepresentation.count == 64 else {
             return nil
         }
@@ -50,7 +50,7 @@ extension secp256k1.Signing.ECDSASignature {
             return nil
         }
 
-        return try? secp256k1.Signing.ECDSASignature(
+        return try? P256K.Signing.ECDSASignature(
             compactRepresentation: Data(normalizedSignature)
         )
     }

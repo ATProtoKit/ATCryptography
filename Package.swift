@@ -21,7 +21,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "4.0.0"),
-        .package(url: "https://github.com/21-DOT-DEV/swift-secp256k1.git", exact: "0.18.0"),
+        .package(url: "https://github.com/21-DOT-DEV/swift-secp256k1.git", .upToNextMinor(from: "0.25.1")),
         .package(url: "https://github.com/attaswift/BigInt.git", from: "5.5.1"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0")
     ],
@@ -32,7 +32,7 @@ let package = Package(
             name: "ATCryptography",
             dependencies: [
                 .product(name: "Crypto", package: "swift-crypto"),
-                .product(name: "secp256k1", package: "swift-secp256k1"),
+                .product(name: "P256K", package: "swift-secp256k1"),
                 .product(name: "BigInt", package: "bigint")
             ]),
         .testTarget(
