@@ -71,7 +71,7 @@ struct `Public Key Compression` {
             try #require(compressedKeys.count == 33,
                          "The compressed public key should have 33 bytes.")
 
-            let decompressedKeys = try P256Encoding.decompress(publicKey: compressedKeys, shouldAddPrefix: true)
+            let decompressedKeys = try P256Encoding.decompress(publicKey: compressedKeys)
 
             #expect(decompressedKeys.count == 65,
                     "The decompressed public key should have 65 bytes.")

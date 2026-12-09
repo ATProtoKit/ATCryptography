@@ -11,16 +11,12 @@ import Crypto
 /// A collection of utility functions for handling p256 public key encoding.
 public struct P256Encoding {
 
-    /// Compresses a p256 public key into its representation.
+    /// Compresses a p256 public key into its compressed representation.
     ///
-    /// The supplied public key may be in compressed format (33 bytes), raw format (64 bytes), or
-    /// uncompressed format (65 bytes).
-    ///
-    /// - Parameter publicKey: The public key as a byte array.
+    /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte public key.
     /// - Returns: A validated 33-byte compressed public key.
     ///
-    /// - Throws: An error if the public key has an unsupported length, an invalid prefix, or does not
-    /// represent a valid point on the curve.
+    /// - Throws: An error if the public key is invalid.
     public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
         let key: P256.Signing.PublicKey
 
@@ -28,25 +24,14 @@ public struct P256Encoding {
             case 33:
                 // Parse and validate an already-compressed public key.
                 key = try decodeCompressedPublicKey(publicKey)
-
-            case 64:
-                // Parse the raw X and Y coordinates.
-                key = try P256.Signing.PublicKey(
-                    rawRepresentation: Data(publicKey)
-                )
-
             case 65:
-                // Ensure that the public key contains the
-                // correct uncompressed prefix.
+                // Validate the uncompressed public key prefix.
                 guard publicKey.first == 0x04 else {
                     throw EllipticalCurveEncodingError.keyDecodingFailed
                 }
 
-                // Parse the uncompressed public key.
-                key = try P256.Signing.PublicKey(
-                    x963Representation: Data(publicKey)
-                )
-
+                // Parse and validate the uncompressed public key.
+                key = try P256.Signing.PublicKey(x963Representation: Data(publicKey))
             default:
                 throw EllipticalCurveEncodingError.invalidKeyLength(expected: 65, actual: publicKey.count)
         }
@@ -56,27 +41,16 @@ public struct P256Encoding {
 
     /// Decompresses a compressed p256 public key.
     ///
-    /// - Parameters:
-    ///   - publicKey: A 33-byte compressed public key.
-    ///   - shouldAddPrefix: Determines whether to return the 65-byte uncompressed public key instead of the
-    ///   64-byte raw public key. Defaults to `false`.
-    /// - Returns: A 64-byte raw or 65-byte uncompressed public key.
+    /// - Parameter publicKey: A 33-byte compressed public key.
+    /// - Returns: A 65-byte uncompressed public key.
     ///
-    /// - Throws: An error if the compressed public key cannot be decoded or validated.
-    public static func decompress(
-        publicKey: [UInt8],
-        shouldAddPrefix: Bool = false
-    ) throws -> [UInt8] {
+    /// - Throws: An error if the public key is invalid.
+    public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
         // Decode and validate the compressed public key.
         let key = try decodeCompressedPublicKey(publicKey)
 
-        // Return the complete uncompressed representation when the caller requests the prefix.
-        if shouldAddPrefix {
-            return Array(key.x963Representation)
-        }
-
-        // Otherwise, preserve the existing raw representation.
-        return Array(key.rawRepresentation)
+        // Obtain the uncompressed public key.
+        return Array(key.x963Representation)
     }
 
     /// Decodes and validates a compressed p256 public key.

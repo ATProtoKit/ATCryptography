@@ -32,20 +32,8 @@ struct `Base58 public key length limit` {
             "The parsed JWT algorithm must match the expected algorithm."
         )
 
-        // Obtain the uncompressed public key representation.
-        let uncompressedPublicKey: [UInt8]
-
-        switch curve {
-            case .k256:
-                // K-256 already returns the 65-byte uncompressed public key.
-                uncompressedPublicKey = parsedDIDKey.keyBytes
-            case .p256:
-                try #require(
-                    parsedDIDKey.keyBytes.count == 64,
-                    "The raw p256 public key must contain 64 bytes."
-                )
-                uncompressedPublicKey = [0x04] + parsedDIDKey.keyBytes
-        }
+        // Obtain the uncompressed public key.
+        let uncompressedPublicKey = parsedDIDKey.keyBytes
 
         // Legacy DID document verification methods use uncompressed 65-byte public keys.
         try #require(

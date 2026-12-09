@@ -32,9 +32,8 @@ public struct P256Plugin: DIDKeyPlugin {
 
     /// Compresses a p256 public key.
     ///
-    /// - Parameter publicKey: A compressed (33 bytes), raw (64 bytes), or uncompressed
-    /// (65 bytes) public key.
-    /// - Returns: A 33-byte compressed public key.
+    /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte public key.
+    /// - Returns: A validated 33-byte compressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
     public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
@@ -44,7 +43,7 @@ public struct P256Plugin: DIDKeyPlugin {
     /// Decompresses a compressed p256 public key.
     ///
     /// - Parameter publicKey: A 33-byte compressed public key.
-    /// - Returns: A 64-byte raw public key.
+    /// - Returns: A 65-byte uncompressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {

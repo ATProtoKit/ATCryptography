@@ -13,7 +13,7 @@ public struct DIDKey {
     /// Parses a multikey string and returns the associated JWT algorithm and key bytes.
     ///
     /// - Parameter multikey: The multikey string to parse.
-    /// - Returns: A `ParsedMultikey` containing the JWT algorithm and decompressed key bytes.
+    /// - Returns: A `ParsedMultikey` containing the JWT algorithm and uncompressed public key.
     ///
     /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
     public static func parseMultikey(_ multikey: String) throws -> ParsedMultikey {
@@ -32,7 +32,7 @@ public struct DIDKey {
     ///
     /// - Parameters:
     ///   - jwtAlgorithm: The JWT algorithm associated with the key.
-    ///   - keyBytes: The raw key bytes.
+    ///   - keyBytes: A compressed or uncompressed public key.
     /// - Returns: A formatted multikey string.
     ///
     /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
@@ -49,7 +49,7 @@ public struct DIDKey {
     /// Parses a `did:key` string and returns the associated JWT algorithm and key bytes.
     ///
     /// - Parameter did: The `did:key` string to parse.
-    /// - Returns: A `ParsedMultikey` containing the JWT algorithm and decompressed key bytes.
+    /// - Returns: A `ParsedMultikey` containing the JWT algorithm and uncompressed public key.
     ///
     /// - Throws: `DIDError.invalidDIDPrefix` if the DID is malformed.
     public static func parseDIDKey(_ did: String) throws -> ParsedMultikey {
@@ -61,7 +61,7 @@ public struct DIDKey {
     ///
     /// - Parameters:
     ///   - jwtAlgorithm: The JWT algorithm associated with the key.
-    ///   - keyBytes: The raw key bytes.
+    ///   - keyBytes: A compressed or uncompressed public key.
     /// - Returns: A formatted `did:key` string.
     ///
     /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
@@ -70,12 +70,12 @@ public struct DIDKey {
     }
 }
 
-/// Represents a parsed `did:key`, containing its JWT algorithm and key bytes.
+/// Represents a parsed multikey, containing its JWT algorithm and public key.
 public struct ParsedMultikey {
 
     /// The JSON Web Token (JWT) algorithm associated with the key.
     public let jwtAlgorithm: String
 
-    /// The decompressed public key bytes.
+    /// The uncompressed public key.
     public let keyBytes: [UInt8]
 }
