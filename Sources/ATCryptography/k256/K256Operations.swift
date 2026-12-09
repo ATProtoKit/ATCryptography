@@ -138,30 +138,23 @@ public struct K256Operations {
             return .notDER
         }
 
-        // Delegate DER parsing to libsecp256k1.
+        // Delegate DER parsing to P256K.
         guard let parsedSignature = try? P256K.Signing.ECDSASignature(
             derRepresentation: Data(signature)
         ) else {
             return .notDER
         }
 
-        do {
-            // Ensure the decoded signature retains its original
-            // canonical DER representation.
-            let derRepresentation = try parsedSignature.derRepresentation
+        // Ensure the decoded signature retains its original canonical DER representation.
+        let derRepresentation = parsedSignature.derRepresentation
 
-            guard derRepresentation == Data(signature) else {
-                return .invalid
-            }
-
-            // Obtain the fixed-width compact representation.
-            let compactRepresentation = try parsedSignature.compactRepresentation
-
-            return .decoded(Array(compactRepresentation))
-        } catch {
-            // Do not attempt another encoding after DER
-            // parsing has already succeeded.
+        guard derRepresentation == Data(signature) else {
             return .invalid
         }
+
+        // Obtain the fixed-width compact representation.
+        let compactRepresentation = parsedSignature.compactRepresentation
+
+        return .decoded(Array(compactRepresentation))
     }
 }
