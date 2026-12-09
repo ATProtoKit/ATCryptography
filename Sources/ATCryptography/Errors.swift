@@ -50,17 +50,28 @@ public enum EllipticalCurveEncodingError: Error, CustomStringConvertible {
     /// The key length is incorrect.
     ///
     /// - Parameters:
-    ///   - expected: The amount of bytes that was expected.
-    ///   - actual: The amount of bytes that was actually received.
+    ///   - expected: The number of bytes expected.
+    ///   - actual: The number of bytes received.
     case invalidKeyLength(expected: Int, actual: Int)
 
-    /// The public key decoding provess failed.
+    /// The key length does not match any supported public key representation.
+    ///
+    /// - Parameters:
+    ///   - expected: The supported public key lengths.
+    ///   - actual: The number of bytes received.
+    case unsupportedKeyLength(expected: [Int], actual: Int)
+
+    /// The public key decoding process failed.
     case keyDecodingFailed
 
     public var description: String {
         switch self {
             case .invalidKeyLength(let expected, let actual):
                 return "Invalid key length: expected \(expected) bytes, but got \(actual) bytes."
+            case .unsupportedKeyLength(let expected, let actual):
+                // Format the supported public key lengths.
+                let expectedLengths = expected.map { String($0) }.joined(separator: " or ")
+                return "Invalid key length: expected \(expectedLengths) bytes, but got \(actual) bytes."
             case .keyDecodingFailed:
                 return "Key decoding failed."
         }

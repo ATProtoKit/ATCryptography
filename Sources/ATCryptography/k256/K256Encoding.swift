@@ -18,31 +18,16 @@ public struct K256Encoding {
     ///
     /// - Throws: An error if the public key is invalid.
     public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
-        let inputFormat: P256K.Format
-
-        // Determine the supplied public key representation.
-        switch publicKey.count {
-            case 33:
-                inputFormat = .compressed
-            case 65:
-                inputFormat = .uncompressed
-            default:
-                throw EllipticalCurveEncodingError.invalidKeyLength(
-                    expected: 65,
-                    actual: publicKey.count
-                )
-        }
-
-        // Parse and validate the original public key.
-        let key = try decodePublicKey(publicKey, format: inputFormat)
+        let key = try decodePublicKey(publicKey)
 
         // Return the validated key if it is already compressed.
-        if inputFormat == .compressed {
+        if key.format == .compressed {
             return Array(key.dataRepresentation)
         }
 
-        // Reconstruct the compressed public key using the validated X coordinate and original Y-coordinate parity.
+        // Preserve the original Y-coordinate parity during compression.
         let compressedKey = P256K.Signing.PublicKey(xonlyKey: key.xonly)
+
         return Array(compressedKey.dataRepresentation)
     }
 
@@ -53,48 +38,58 @@ public struct K256Encoding {
     ///
     /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
-        // Parse and validate the compressed public key.
-        let key = try decodePublicKey(
-            publicKey,
-            format: .compressed
-        )
+        // Decode and validate the compressed public key.
+        let key = try decodePublicKey(publicKey, requiresCompressed: true)
 
-        // Obtain the complete uncompressed representation.
+        // Obtain the uncompressed public key.
         return Array(key.uncompressedRepresentation)
     }
 
     /// Decodes and validates a k256 public key.
     ///
     /// - Parameters:
-    ///   - publicKey: The serialized public key.
-    ///   - format: The representation of the supplied public key.
+    ///   - publicKey: A compressed 33-byte or uncompressed 65-byte public key.
+    ///   - requiresCompressed: Whether the public key must be compressed. Defaults to `false`.
     /// - Returns: A validated k256 public key.
     ///
     /// - Throws: An error if the public key is invalid.
-    private static func decodePublicKey(
+    internal static func decodePublicKey(
         _ publicKey: [UInt8],
-        format: P256K.Format
+        requiresCompressed: Bool = false
     ) throws -> P256K.Signing.PublicKey {
-        // Ensure the key length matches the supplied format.
-        guard publicKey.count == format.length else {
+        // Enforce the compressed representation when required.
+        if requiresCompressed && publicKey.count != P256K.Format.compressed.length {
             throw EllipticalCurveEncodingError.invalidKeyLength(
-                expected: format.length,
+                expected: P256K.Format.compressed.length,
                 actual: publicKey.count
             )
         }
 
-        // Validate the prefix for the supplied representation.
-        switch format {
-            case .compressed:
+        let format: P256K.Format
+
+        // Determine and validate the public key representation.
+        switch publicKey.count {
+            case P256K.Format.compressed.length:
                 guard let prefix = publicKey.first,
                       prefix == 0x02 || prefix == 0x03 else {
                     throw EllipticalCurveEncodingError.keyDecodingFailed
                 }
 
-            case .uncompressed:
+                format = .compressed
+            case P256K.Format.uncompressed.length:
                 guard publicKey.first == 0x04 else {
                     throw EllipticalCurveEncodingError.keyDecodingFailed
                 }
+
+                format = .uncompressed
+            default:
+                throw EllipticalCurveEncodingError.unsupportedKeyLength(
+                    expected: [
+                        P256K.Format.compressed.length,
+                        P256K.Format.uncompressed.length
+                    ],
+                    actual: publicKey.count
+                )
         }
 
         // Delegate elliptic curve point validation to P256K.
