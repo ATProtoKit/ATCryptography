@@ -13,9 +13,9 @@ internal enum KeyLengthTestCase: CaseIterable, Sendable, CustomTestStringConvert
 
     case parseDIDKey
 
-    case verifySignature
-
     case multibaseToBytes
+
+    case verifySignature
 
     internal var testDescription: String {
         switch self {
@@ -23,10 +23,10 @@ internal enum KeyLengthTestCase: CaseIterable, Sendable, CustomTestStringConvert
                 return "Parse Multikey"
             case .parseDIDKey:
                 return "Parse DID Key"
-            case .verifySignature:
-                return "Verify Signature"
             case .multibaseToBytes:
                 return "Multibase to Bytes"
+            case .verifySignature:
+                return "Verify Signature"
         }
     }
 }
