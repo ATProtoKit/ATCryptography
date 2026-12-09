@@ -1,13 +1,9 @@
 //
-//  Cryptography.swift
+//  ATCryptography.swift
 //  ATCryptography
 //
 //  Created by Christopher Jr Riley on 2025-03-03.
 //
-
-import Foundation
-import Crypto
-import P256K
 
 /// The prefix used to indicate Base58 multibase encoding.
 public let base58MultibasePrefix: Character = "z"
