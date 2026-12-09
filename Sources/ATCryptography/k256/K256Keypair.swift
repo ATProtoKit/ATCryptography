@@ -63,7 +63,7 @@ public struct K256Keypair: ExportableKeypair, Sendable {
         return try K256Keypair(privateKey: privateKeyBytes, isExportable: isExportable)
     }
 
-    /// Returns the public key in its uncompressed SEC1 representation.
+    /// Returns the public key in its uncompressed representation.
     ///
     /// - Returns: A 65-byte uncompressed public key.
     public func publicKeyBytes() -> [UInt8] {

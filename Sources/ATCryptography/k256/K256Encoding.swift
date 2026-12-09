@@ -11,9 +11,9 @@ import P256K
 /// A collection of utility methods for handling k256 public key encoding.
 public struct K256Encoding {
 
-    /// Compresses a k256 public key into its compressed SEC1 representation.
+    /// Compresses a k256 public key into its compressed representation.
     ///
-    /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte SEC1 public key.
+    /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte public key.
     /// - Returns: A validated 33-byte compressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
@@ -48,8 +48,8 @@ public struct K256Encoding {
 
     /// Decompresses a compressed k256 public key.
     ///
-    /// - Parameter publicKey: A 33-byte compressed SEC1 public key.
-    /// - Returns: A 65-byte uncompressed SEC1 public key.
+    /// - Parameter publicKey: A 33-byte compressed public key.
+    /// - Returns: A 65-byte uncompressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
@@ -59,7 +59,7 @@ public struct K256Encoding {
             format: .compressed
         )
 
-        // Obtain the complete uncompressed SEC1 representation.
+        // Obtain the complete uncompressed representation.
         return Array(key.uncompressedRepresentation)
     }
 
@@ -83,7 +83,7 @@ public struct K256Encoding {
             )
         }
 
-        // Validate the SEC1 prefix for the supplied representation.
+        // Validate the prefix for the supplied representation.
         switch format {
             case .compressed:
                 guard let prefix = publicKey.first,

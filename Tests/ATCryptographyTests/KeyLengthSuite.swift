@@ -32,12 +32,12 @@ struct `Base58 public key length limit` {
             "The parsed JWT algorithm must match the expected algorithm."
         )
 
-        // Obtain the uncompressed SEC1 public key representation.
+        // Obtain the uncompressed public key representation.
         let uncompressedPublicKey: [UInt8]
 
         switch curve {
             case .k256:
-                // K-256 already returns the SEC1 representation.
+                // K-256 already returns the 65-byte uncompressed public key.
                 uncompressedPublicKey = parsedDIDKey.keyBytes
             case .p256:
                 try #require(

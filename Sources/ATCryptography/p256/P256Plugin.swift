@@ -32,7 +32,7 @@ public struct P256Plugin: DIDKeyPlugin {
 
     /// Compresses a p256 public key.
     ///
-    /// - Parameter publicKey: A compressed SEC1 (33 bytes), raw (64 bytes), or uncompressed SEC1
+    /// - Parameter publicKey: A compressed (33 bytes), raw (64 bytes), or uncompressed
     /// (65 bytes) public key.
     /// - Returns: A 33-byte compressed public key.
     ///
@@ -43,7 +43,7 @@ public struct P256Plugin: DIDKeyPlugin {
 
     /// Decompresses a compressed p256 public key.
     ///
-    /// - Parameter publicKey: A 33-byte compressed SEC1 public key.
+    /// - Parameter publicKey: A 33-byte compressed public key.
     /// - Returns: A 64-byte raw public key.
     ///
     /// - Throws: An error if the public key is invalid.

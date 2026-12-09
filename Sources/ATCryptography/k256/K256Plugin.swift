@@ -33,7 +33,7 @@ public struct K256Plugin: DIDKeyPlugin {
     /// Compresses a k256 public key.
     ///
     /// - Parameter publicKey: A compressed 33-byte or
-    ///   uncompressed 65-byte SEC1 public key.
+    ///   uncompressed 65-byte public key.
     /// - Returns: A validated 33-byte compressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
@@ -43,8 +43,8 @@ public struct K256Plugin: DIDKeyPlugin {
 
     /// Decompresses a compressed k256 public key.
     ///
-    /// - Parameter publicKey: A 33-byte compressed SEC1 public key.
-    /// - Returns: A 65-byte uncompressed SEC1 public key.
+    /// - Parameter publicKey: A 33-byte compressed public key.
+    /// - Returns: A 65-byte uncompressed public key.
     /// 
     /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
