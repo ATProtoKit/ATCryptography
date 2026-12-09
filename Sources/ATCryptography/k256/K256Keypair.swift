@@ -31,7 +31,7 @@ public struct K256Keypair: ExportableKeypair, Sendable {
     ///
     /// - Throws: An error if the private key is invalid.
     private init(privateKey: [UInt8], isExportable: Bool) throws {
-        self.privateKey = try P256K.Signing.PrivateKey(dataRepresentation: privateKey, format: .uncompressed)
+        self.privateKey = try P256K.Signing.PrivateKey(dataRepresentation: privateKey, format: .compressed)
         self.publicKey = self.privateKey.publicKey
         self.isExportable = isExportable
     }
@@ -45,7 +45,7 @@ public struct K256Keypair: ExportableKeypair, Sendable {
     /// Defaults to `false`.
     /// - Returns: A new `K256Keypair` instance.
     public static func create(isExportable: Bool = false) throws -> K256Keypair {
-        let privateKey = try P256K.Signing.PrivateKey(format: .uncompressed)
+        let privateKey = try P256K.Signing.PrivateKey(format: .compressed)
         return try K256Keypair(privateKey: Array(privateKey.dataRepresentation), isExportable: isExportable)
     }
 
@@ -63,17 +63,17 @@ public struct K256Keypair: ExportableKeypair, Sendable {
         return try K256Keypair(privateKey: privateKeyBytes, isExportable: isExportable)
     }
 
-    /// Returns the public key in its uncompressed representation.
+    /// Returns the public key in its compressed representation.
     ///
-    /// - Returns: A 65-byte uncompressed public key.
+    /// - Returns: A 33-byte compressed public key.
     public func publicKeyBytes() -> [UInt8] {
         return Array(publicKey.dataRepresentation)
     }
 
-    /// Returns the public key as a `String` in the specified encoding.
+    /// Returns the compressed public key as a string in the specified encoding.
     ///
     /// - Parameter encoding: The encoding format. Defaults to `.base64urlpad`.
-    /// - Returns: The encoded public key string.
+    /// - Returns: The encoded compressed public key.
     ///
     /// - Throws: `MultibaseError.unsupportedMultibase` if the encoding is not supported.
     public func publicKeyAsString(using encoding: Multibase.MultibaseEncoding = .base64urlpad) throws -> String {

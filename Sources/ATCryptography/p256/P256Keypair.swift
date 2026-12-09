@@ -63,18 +63,17 @@ public struct P256Keypair: ExportableKeypair, Sendable {
         return try P256Keypair(privateKey: privateKeyBytes, isExportable: isExportable)
     }
 
-    /// Returns the public key as raw bytes.
+    /// Returns the public key in its compressed representation.
     ///
-    /// - Returns: The public key as a byte array.
+    /// - Returns: A 33-byte compressed public key.
     public func publicKeyBytes() -> [UInt8] {
-        let rawPublicKey = publicKey.rawRepresentation // Should be 64 bytes
-        return Array(rawPublicKey)
+        return Array(publicKey.compressedRepresentation)
     }
 
-    /// Returns the public key as a string in the specified encoding.
+    /// Returns the compressed public key as a string in the specified encoding.
     ///
     /// - Parameter encoding: The encoding format. Defaults to `.base64urlpad`.
-    /// - Returns: The encoded public key string.
+    /// - Returns: The encoded compressed public key.
     ///
     /// - Throws: `MultibaseError.unsupportedMultibase` if the encoding is not supported.
     public func publicKeyAsString(using encoding: Multibase.MultibaseEncoding = .base64urlpad) throws -> String {

@@ -42,8 +42,14 @@ struct `did:keys` {
             let parsedDIDKey = try DIDKey.parseDIDKey(didKey)
             #expect(parsedDIDKey.jwtAlgorithm == k256JWTAlgorithm,
                     "The JWT algorithm should match the hard-coded value.")
-            #expect(parsedDIDKey.keyBytes == keypair.publicKeyBytes(),
-                    "The array of bytes in the parsed did:key should match the array of bytes in the keypair.")
+
+            // Decompress the keypair's public key before comparing representations.
+            let decompressedPublicKey = try K256Encoding.decompress(
+                publicKey: keypair.publicKeyBytes()
+            )
+
+            #expect(parsedDIDKey.keyBytes == decompressedPublicKey,
+                    "The public key in the parsed did:key should match the decompressed public key in the keypair.")
         }
     }
 
@@ -79,8 +85,12 @@ struct `did:keys` {
             let parsedDIDKey = try DIDKey.parseDIDKey(didKey)
             #expect(parsedDIDKey.jwtAlgorithm == p256JWTAlgorithm,
                     "The JWT algorithm should match the hard-coded value.")
-            #expect(parsedDIDKey.keyBytes == keypair.publicKeyBytes(),
-                    "The array of bytes in the parsed did:key should match the array of bytes in the keypair.")
+
+            // Decompress the keypair's public key before comparing representations.
+            let decompressedPublicKey = try P256Encoding.decompress(publicKey: keypair.publicKeyBytes())
+
+            #expect(parsedDIDKey.keyBytes == decompressedPublicKey,
+                    "The public key in the parsed did:key should match the decompressed public key in the keypair.")
         }
     }
 
