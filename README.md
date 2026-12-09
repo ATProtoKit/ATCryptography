@@ -54,7 +54,7 @@ targets: [
 ```
 
 ## Requirements
-ATCryptography is designed to be a server application. For a Linux server, Swift 6.0 or later is required. The minimum requirements include:
+ATCryptography is designed to be a server application. For a Linux server, Swift 6.2 or later is required. The minimum requirements include:
 - **Amazon Linux** 2
 - **Debian** 12
 - **Fedora** 39
