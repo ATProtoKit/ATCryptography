@@ -39,70 +39,38 @@ public struct P256Encoding {
                 throw EllipticalCurveEncodingError.invalidKeyLength(expected: 65, actual: publicKey.count)
         }
 
-        // Convert to a compressed public key.
         let key = try P256.Signing.PublicKey(rawRepresentation: Data(rawKey))
-        if #available(iOS 16, tvOS 16, *) {
-            return Array(key.compressedRepresentation)
-        } else {
-            return Array(try key.compressedRepresentationCompat())
-        }
+        return Array(key.compressedRepresentation)
     }
 
     /// Decompresses a compressed p256 public key.
     ///
-    /// The public key must have exactly 33 bytes and the first prefix should be either `0x02` or
-    /// `0x03`, depending on whether the second half of the key is even or odd.. However,
-    /// the prefix will automatically be added if it's 32 bytes instead.
-    ///
     /// - Parameters:
-    ///   - publicKey: The compressed public key as a byte array. Must have exactly 33 bytes.
-    ///   - shouldAddPrefix: Determines whether the prefix should be added or not.
-    ///   Defaults to `false`.
+    ///   - publicKey: A 33-byte compressed public key beginning with either `0x02` or `0x03`.
+    ///   - shouldAddPrefix: Whether to return the 65-byte ANSI X9.63 representation instead of the 64-byte
+    ///   raw representation. Defaults to `false`.
     /// - Returns: The uncompressed public key.
     ///
-    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the key length is incorrect.
-    ///           `EllipticalCurveEncodingError.keyDecodingFailed` if the key decoding failed.
-    public static func decompress(publicKey: [UInt8], shouldAddPrefix: Bool = false) throws -> [UInt8] {
-        let compressedPublicKey: Data
-
-        switch publicKey.count {
-            case 33 where publicKey.first == 0x02 || publicKey.first == 0x03:
-                // Remove prefix before using CryptoKit.
-                compressedPublicKey = Data(publicKey)
-
-            case 32:
-                // Already in raw format.
-                compressedPublicKey = Data(publicKey)
-
-            default:
-                throw EllipticalCurveEncodingError.invalidKeyLength(expected: 33, actual: publicKey.count)
+    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the supplied key does not have the
+    /// required length or prefix, or an error if public key decoding fails.
+    public static func decompress(
+        publicKey: [UInt8],
+        shouldAddPrefix: Bool = false
+    ) throws -> [UInt8] {
+        // Ensure that the input is a compressed SEC1 public key.
+        guard publicKey.count == 33, let prefix = publicKey.first, prefix == 0x02 || prefix == 0x03 else {
+            throw EllipticalCurveEncodingError.invalidKeyLength(expected: 33, actual: publicKey.count)
         }
 
-        // Convert to an uncompressed public key.
-        var uncompressedRawPublicKey: [Data.Element]
-        if #available(iOS 16.0, tvOS 16, *) {
-            let key = try P256.Signing.PublicKey(compressedRepresentation: compressedPublicKey)
-            uncompressedRawPublicKey = Array(key.rawRepresentation)
-        } else {
-            // Fallback on earlier versions
-            let key = try CompressedP256.decompress(compressedPublicKey)
-            uncompressedRawPublicKey = Array(key.rawRepresentation)
-        }
-//        var uncompressedRawPublicKey = Array(key.rawRepresentation)
+        // Delegate point reconstruction and public key validation
+        // entirely to the native cryptographic implementation.
+        let key = try P256.Signing.PublicKey(compressedRepresentation: Data(publicKey))
 
-        // Prepend the uncompressed prefix (0x04)
+        // Select the requested uncompressed representation.
         if shouldAddPrefix {
-            // Prepend the uncompressed key prefix (0x04) if not already present.
-            if uncompressedRawPublicKey.first != 0x04 {
-                uncompressedRawPublicKey.insert(0x04, at: 0)
-            }
-        } else {
-            // Ensure the key is returned without the prefix.
-            if uncompressedRawPublicKey.first == 0x04 && (uncompressedRawPublicKey.count - 1) != 63 {
-                uncompressedRawPublicKey.removeFirst()
-            }
+            return Array(key.x963Representation)
         }
 
-        return uncompressedRawPublicKey
+        return Array(key.rawRepresentation)
     }
 }

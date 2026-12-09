@@ -54,22 +54,9 @@ public struct P256Operations {
             return false
         }
 
-        let uncompressedPublicKey: P256.Signing.PublicKey
-
-        if #available(iOS 16, tvOS 16, *) {
-            guard let key = try? P256.Signing.PublicKey(compressedRepresentation: publicKey) else {
-                throw EllipticalCurveOperationsError.invalidPublicKey
-            }
-
-            uncompressedPublicKey = key
-        } else {
-            guard let key = try? CompressedP256.decompress(Data(publicKey)) else {
-                throw EllipticalCurveOperationsError.invalidPublicKey
-            }
-
-            uncompressedPublicKey = key
+        guard let uncompressedPublicKey = try? P256.Signing.PublicKey(compressedRepresentation: Data(publicKey)) else {
+            throw EllipticalCurveOperationsError.invalidPublicKey
         }
-
         guard let parsedSignature = try? P256.Signing.ECDSASignature(rawRepresentation: Data(preparedSignature)) else {
             return false
         }
