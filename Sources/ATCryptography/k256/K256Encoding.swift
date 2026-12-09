@@ -11,83 +11,100 @@ import P256K
 /// A collection of utility methods for handling k256 public key encoding.
 public struct K256Encoding {
 
-    /// Compresses an uncompressed k256 public key.
+    /// Compresses a k256 public key into its compressed SEC1 representation.
     ///
-    /// - Parameter publicKey: The uncompressed public key as a byte array. Must have exactly
-    /// 65 bytes.
-    /// - Returns: The compressed public key as a 33-byte array.
+    /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte SEC1 public key.
+    /// - Returns: A validated 33-byte compressed public key.
     ///
-    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the key length is incorrect.
+    /// - Throws: An error if the public key is invalid.
     public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
-        guard publicKey.count == 65,
-              let firstByte = publicKey.first,
-              firstByte == 4,
-              let yLastByte = publicKey.last else {
-            throw EllipticalCurveEncodingError.invalidKeyLength(expected: 65, actual: publicKey.count)
+        let inputFormat: P256K.Format
+
+        // Determine the supplied public key representation.
+        switch publicKey.count {
+            case 33:
+                inputFormat = .compressed
+            case 65:
+                inputFormat = .uncompressed
+            default:
+                throw EllipticalCurveEncodingError.invalidKeyLength(
+                    expected: 65,
+                    actual: publicKey.count
+                )
         }
 
-        // Determine prefix based on the parity of y
-        let prefix: UInt8 = (yLastByte & 1 == 1) ? 3 : 2
+        // Parse and validate the original public key.
+        let key = try decodePublicKey(publicKey, format: inputFormat)
 
-        // Preallocate a buffer to hold the result, avoiding unnecessary allocations
-        var result = ContiguousArray<UInt8>(repeating: 0, count: 33)
-        result[0] = prefix
+        // Return the validated key if it is already compressed.
+        if inputFormat == .compressed {
+            return Array(key.dataRepresentation)
+        }
 
-        // Copy x-coordinate efficiently
-        result[1...] = publicKey[1..<33]
-
-        return Array(result) // Convert back if needed for compatibility
-
-
+        // Reconstruct the compressed public key using the validated X coordinate and original Y-coordinate parity.
+        let compressedKey = P256K.Signing.PublicKey(xonlyKey: key.xonly)
+        return Array(compressedKey.dataRepresentation)
     }
 
     /// Decompresses a compressed k256 public key.
     ///
-    /// - Parameter publicKey: The compressed public key as a byte array. Must have exactly
-    /// 33 bytes.
-    /// - Returns: The uncompressed public key.
+    /// - Parameter publicKey: A 33-byte compressed SEC1 public key.
+    /// - Returns: A 65-byte uncompressed SEC1 public key.
     ///
-    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the key length is incorrect.
-    ///           `EllipticalCurveEncodingError.keyDecodingFailed` if the key decoding failed.
+    /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
-        guard publicKey.count == 33,
-              let firstByte = publicKey.first,
-              (firstByte == 2 || firstByte == 3) else {
-            throw EllipticalCurveEncodingError.invalidKeyLength(expected: 33, actual: publicKey.count)
+        // Parse and validate the compressed public key.
+        let key = try decodePublicKey(
+            publicKey,
+            format: .compressed
+        )
+
+        // Obtain the complete uncompressed SEC1 representation.
+        return Array(key.uncompressedRepresentation)
+    }
+
+    /// Decodes and validates a k256 public key.
+    ///
+    /// - Parameters:
+    ///   - publicKey: The serialized public key.
+    ///   - format: The representation of the supplied public key.
+    /// - Returns: A validated k256 public key.
+    ///
+    /// - Throws: An error if the public key is invalid.
+    private static func decodePublicKey(
+        _ publicKey: [UInt8],
+        format: P256K.Format
+    ) throws -> P256K.Signing.PublicKey {
+        // Ensure the key length matches the supplied format.
+        guard publicKey.count == format.length else {
+            throw EllipticalCurveEncodingError.invalidKeyLength(
+                expected: format.length,
+                actual: publicKey.count
+            )
         }
 
-        // Create secp256k1 context.
-        guard let context = secp256k1_context_create(UInt32(SECP256K1_CONTEXT_SIGN | SECP256K1_CONTEXT_VERIFY)) else {
+        // Validate the SEC1 prefix for the supplied representation.
+        switch format {
+            case .compressed:
+                guard let prefix = publicKey.first,
+                      prefix == 0x02 || prefix == 0x03 else {
+                    throw EllipticalCurveEncodingError.keyDecodingFailed
+                }
+
+            case .uncompressed:
+                guard publicKey.first == 0x04 else {
+                    throw EllipticalCurveEncodingError.keyDecodingFailed
+                }
+        }
+
+        // Delegate elliptic curve point validation to P256K.
+        do {
+            return try P256K.Signing.PublicKey(
+                dataRepresentation: Data(publicKey),
+                format: format
+            )
+        } catch {
             throw EllipticalCurveEncodingError.keyDecodingFailed
         }
-        defer {
-            secp256k1_context_destroy(context)
-        }
-
-        // Define secp256k1_pubkey struct.
-        var cPubkey = secp256k1_pubkey()
-
-        // Attempt to parse the compressed public key.
-        guard secp256k1_ec_pubkey_parse(context, &cPubkey, publicKey, publicKey.count) == 1 else {
-            throw EllipticalCurveEncodingError.keyDecodingFailed
-        }
-
-        // Preallocate uncompressed key buffer with a fixed size (avoids dynamic allocation).
-        var uncompressedPubkey: [UInt8] = Array(repeating: 0, count: 65)
-        var uncompressedKeyLen = 65
-
-        // Serialize the parsed public key to an uncompressed format.
-        guard secp256k1_ec_pubkey_serialize(
-            context,
-            &uncompressedPubkey,
-            &uncompressedKeyLen,
-            &cPubkey,
-            UInt32(SECP256K1_EC_UNCOMPRESSED)
-        ) == 1 else {
-            throw EllipticalCurveEncodingError.keyDecodingFailed
-        }
-
-        // Return as an Array for API compatibility.
-        return Array(uncompressedPubkey.prefix(uncompressedKeyLen))
     }
 }

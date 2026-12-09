@@ -35,16 +35,9 @@ extension P256K.Signing.ECDSASignature {
     ///
     /// - Returns: A normalized signature, or `nil` if normalization fails.
     public func normalizedForK256() -> P256K.Signing.ECDSASignature? {
-        guard self.dataRepresentation.count == 64 else {
-            return nil
-        }
-
-        guard let compactSignature = try? self.compactRepresentation else {
-            return nil
-        }
-
+        // Validate and normalize the compact signature.
         guard let normalizedSignature = ECDSASignatureHelpers.normalize(
-            Array(compactSignature),
+            Array(self.compactRepresentation),
             curve: .k256
         ) else {
             return nil
