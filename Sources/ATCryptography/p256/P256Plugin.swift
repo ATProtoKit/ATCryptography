@@ -30,26 +30,23 @@ public struct P256Plugin: DIDKeyPlugin {
         return try await P256Operations.verifyDIDSignature(did: did, data: message, signature: signature, options: options)
     }
 
-    /// Compresses an uncompressed p256 public key.
+    /// Compresses a p256 public key.
     ///
-    /// - Parameter publicKey: The uncompressed public key as a byte array. Must be exactly
-    /// 65 bytes.
-    /// - Returns: The compressed public key as a 33-byte array.
+    /// - Parameter publicKey: A compressed SEC1 (33 bytes), raw (64 bytes), or uncompressed SEC1
+    /// (65 bytes) public key.
+    /// - Returns: A 33-byte compressed public key.
     ///
-    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the key length is incorrect.
+    /// - Throws: An error if the public key is invalid.
     public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
         return try P256Encoding.compress(publicKey: publicKey)
     }
 
     /// Decompresses a compressed p256 public key.
     ///
-    /// - Parameter publicKey: The compressed public key as a byte array. Must be exactly
-    /// 33 bytes.
-    /// - Returns: The uncompressed public key as a 65-byte array.
+    /// - Parameter publicKey: A 33-byte compressed SEC1 public key.
+    /// - Returns: A 64-byte raw public key.
     ///
-    /// - Throws: `EllipticalCurveEncodingError.invalidKeyLength` if the key length is incorrect.\
-    /// \
-    ///           `EllipticalCurveEncodingError.keyDecodingFailed` if the key decoding failed.
+    /// - Throws: An error if the public key is invalid.
     public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
         return try P256Encoding.decompress(publicKey: publicKey)
     }
