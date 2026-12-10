@@ -50,7 +50,7 @@ struct `Public Key Compression` {
             compressedKeys = try publicKeys.map { try K256Encoding.compress(publicKey: $0) }
             decompressedKeys = try compressedKeys.map { try K256Encoding.decompress(publicKey: $0) }
 
-            #expect(publicKeys == decompressedKeys, "The decompressed k256 public keys much match the original ones.")
+            #expect(publicKeys == decompressedKeys, "The decompressed k256 public keys must match the original ones.")
         }
     }
 
@@ -92,7 +92,7 @@ struct `Public Key Compression` {
             compressedKeys = try publicKeys.map { try P256Encoding.compress(publicKey: $0) }
             decompressedKeys = try compressedKeys.map { try P256Encoding.decompress(publicKey: $0) }
 
-            #expect(publicKeys == decompressedKeys, "The decompressed p256 public keys much match the original ones.")
+            #expect(publicKeys == decompressedKeys, "The decompressed p256 public keys must match the original ones.")
         }
     }
 }
