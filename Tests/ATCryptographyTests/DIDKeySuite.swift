@@ -65,7 +65,7 @@ struct `did:keys` {
             let keypairDIDKey = try keypair.did()
 
             #expect(keypairDIDKey == didKey,
-                    "The k256 did:key generated from the seed should match the hard-coded did:key.")
+                    "The p256 did:key generated from the private key should match the expected did:key.")
         }
 
         @Test(arguments: zip(
@@ -80,7 +80,7 @@ struct `did:keys` {
             )
 
             try #require(formattedDIDKey == didKey,
-                         "The k256 did:key generated from the seed should match the hard-coded did:key.")
+                         "The p256 did:key generated from the private key should match the expected did:key.")
 
             let parsedDIDKey = try DIDKey.parseDIDKey(didKey)
             #expect(parsedDIDKey.jwtAlgorithm == p256JWTAlgorithm,
