@@ -33,6 +33,10 @@ struct `Public Key Compression` {
 
             #expect(decompressedKeys.count == 65,
                     "The decompressed public key should have 65 bytes.")
+
+            // Verify that compression and decompression preserve the original public key.
+            #expect(decompressedKeys == keyBytes,
+                    "The decompressed public key must match the original public key.")
         }
 
         @Test
@@ -75,6 +79,10 @@ struct `Public Key Compression` {
 
             #expect(decompressedKeys.count == 65,
                     "The decompressed public key should have 65 bytes.")
+
+            // Verify that compression and decompression preserve the original public key.
+            #expect(decompressedKeys == keyBytes,
+                    "The decompressed public key must match the original public key.")
         }
 
         @Test
