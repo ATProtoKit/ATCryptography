@@ -114,7 +114,7 @@ public struct P256Keypair: ExportableKeypair, Sendable {
     ///
     /// - Returns: The private key as a byte array.
     ///
-    /// - Throws: `P256KeypairError.privateKeyNotExportable` if the keypair is not exportable.
+    /// - Throws: `EllipticalCurveKeypairError.privateKeyNotExportable` if the keypair is not exportable.
     public func export() async throws -> [UInt8] {
         guard isExportable else {
             throw EllipticalCurveKeypairError.privateKeyNotExportable

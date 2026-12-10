@@ -51,10 +51,10 @@ public protocol ExportableKeypair: Keypair {
 
 /// A protocol representing a plugin for handling `did:key` operations.
 ///
-/// This includes key compression, decompression, and signature verification.
+/// This includes public key compression, decompression, and signature verification.
 public protocol DIDKeyPlugin: Sendable {
 
-    /// The prefix associated with this `did:key` implementation.
+    /// The binary prefix associated with this `did:key` implementation.
     static var prefix: [UInt8] { get }
 
     /// The JSON Web Token (JWT) algorithm associated with this key type.
@@ -63,33 +63,29 @@ public protocol DIDKeyPlugin: Sendable {
     /// Verifies a decentralized identifier (DID)-based signature.
     ///
     /// - Parameters:
-    ///   - did: The DID of the signer.
+    ///   - did: The `did:key` string associated with the signer.
     ///   - message: The original message that was signed.
     ///   - signature: The signature to verify.
     ///   - options: Optional verification settings.
     /// - Returns: `true` if the signature is valid, otherwise `false`.
     ///
-    /// - Throws: An error if the DID is not a valid P-256 `did:key`.
+    /// - Throws: An error if the DID is invalid or signature verification fails.
     static func verifySignature(did: String, message: [UInt8], signature: [UInt8], options: VerifyOptions?) async throws -> Bool
 
-    /// Compresses an uncompressed p256 public key.
+    /// Compresses a public key.
     ///
-    /// - Parameter publicKey: The uncompressed public key as a byte array. Must be exactly
-    /// 65 bytes.
-    /// - Returns: The compressed public key as a 33-byte array.
+    /// - Parameter publicKey: A compressed or uncompressed public key.
+    /// - Returns: A validated compressed public key.
     ///
-    /// - Throws: `P256EncodingError.invalidKeyLength` if the key length is incorrect.
+    /// - Throws: An error if the public key is invalid.
     static func compress(publicKey: [UInt8]) throws -> [UInt8]
 
-    /// Decompresses a compressed p256 public key.
+    /// Decompresses a compressed public key.
     ///
-    /// - Parameter publicKey: The compressed public key as a byte array. Must be exactly
-    /// 33 bytes.
-    /// - Returns: The uncompressed public key as a 65-byte array.
+    /// - Parameter publicKey: A compressed public key.
+    /// - Returns: An uncompressed public key.
     ///
-    /// - Throws: `P256EncodingError.invalidKeyLength` if the key length is incorrect.\
-    /// \
-    ///           `P256EncodingError.keyDecodingFailed` if the key decoding failed.
+    /// - Throws: An error if the public key is invalid.
     static func decompress(publicKey: [UInt8]) throws -> [UInt8]
 }
 
@@ -99,11 +95,14 @@ public protocol DIDKeyPlugin: Sendable {
 public struct VerifyOptions: Sendable {
 
     /// Whether high-S signatures are permitted during verification.
+    ///
+    /// If `nil`, high-S signatures are not permitted.
     public let areMalleableSignaturesAllowed: Bool?
 
     /// The required encoding of the signature. Optional.
     ///
-    /// If `nil`, the encoding policy is determined by whether malleable signatures are permitted.
+    /// If `nil`, only compact signatures are permitted unless malleable signatures are allowed, in which
+    /// case both compact and DER-encoded signatures are permitted.
     public let format: SignatureFormat?
 
     /// Creates an instance of `VerifyOptions`.

@@ -95,7 +95,7 @@ public enum EllipticalCurveKeypairError: Error, CustomStringConvertible {
 /// Errors related to p256 and k256 operations.
 public enum EllipticalCurveOperationsError: Error, CustomStringConvertible {
 
-    /// The given DID is not a valid p265 or k256 `did:key`.
+    /// The given DID does not identify the expected elliptic curve.
     ///
     /// - Parameter did: The invalid decentralized identifier (DID).
     case invalidEllipticalCurveDID(did: String)

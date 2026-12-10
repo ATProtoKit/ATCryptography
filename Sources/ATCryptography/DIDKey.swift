@@ -15,7 +15,8 @@ public struct DIDKey {
     /// - Parameter multikey: The multikey string to parse.
     /// - Returns: A `ParsedMultikey` containing the JWT algorithm and uncompressed public key.
     ///
-    /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
+    /// - Throws: `DIDKeyError.unsupportedKeyType` if the key type is not recognized, or an error if the
+    /// multikey or public key is invalid.
     public static func parseMultikey(_ multikey: String) throws -> ParsedMultikey {
         let prefixedBytes = try ATCryptographyTools.extractPrefixedBytes(from: multikey)
 
@@ -35,7 +36,8 @@ public struct DIDKey {
     ///   - keyBytes: A compressed or uncompressed public key.
     /// - Returns: A formatted multikey string.
     ///
-    /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
+    /// - Throws: `DIDKeyError.unsupportedKeyType` if the key type is not recognized, or an error if the
+    /// public key cannot be encoded.
     public static func formatMultikey(jwtAlgorithm: String, keyBytes: [UInt8]) throws -> String {
         guard let plugin = plugins.first(where: { $0.jwtAlgorithm == jwtAlgorithm }) else {
             throw DIDKeyError.unsupportedKeyType
@@ -51,7 +53,8 @@ public struct DIDKey {
     /// - Parameter did: The `did:key` string to parse.
     /// - Returns: A `ParsedMultikey` containing the JWT algorithm and uncompressed public key.
     ///
-    /// - Throws: `DIDError.invalidDIDPrefix` if the DID is malformed.
+    /// - Throws: An error if the `did:key` is malformed, the key type is unsupported, or the public key
+    /// is invalid.
     public static func parseDIDKey(_ did: String) throws -> ParsedMultikey {
         let multikey = try ATCryptographyTools.extractMultikey(from: did)
         return try parseMultikey(multikey)
@@ -64,7 +67,8 @@ public struct DIDKey {
     ///   - keyBytes: A compressed or uncompressed public key.
     /// - Returns: A formatted `did:key` string.
     ///
-    /// - Throws: `DIDError.unsupportedKeyType` if the key type is not recognized.
+    /// - Throws: `DIDKeyError.unsupportedKeyType` if the key type is not recognized, or an error if the
+    /// public key cannot be encoded.
     public static func formatDIDKey(jwtAlgorithm: String, keyBytes: [UInt8]) throws -> String {
         return didKeyPrefix + (try formatMultikey(jwtAlgorithm: jwtAlgorithm, keyBytes: keyBytes))
     }

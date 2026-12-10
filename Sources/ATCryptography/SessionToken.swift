@@ -34,11 +34,11 @@ public struct SessionToken: Sendable, Encodable {
     /// the account DID's signing key."
     public let signature: Data?
 
-    /// Verifies and decodes a session token, then initializes a new instance with the results.
+    /// Decodes a session token and initializes a new instance.
     ///
     /// - Parameters:
-    ///   - sessionToken: The session token to verify and decode.
-    ///   - didKey: The `did:key` string used to verify the session token.
+    ///   - sessionToken: The session token to decode.
+    ///   - didKey: The `did:key` intended for verification.
     ///
     /// - Throws: An error if JWT decoding fails.
     public init(_ sessionToken: String, verifyingWith didKey: String) throws {

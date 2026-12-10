@@ -14,9 +14,9 @@ Create and manage cryptographic keys and signatures for the AT Protocol.
 
 ATCryptography is a Swift package that contains ways to manage cryptography within the AT Protocol and Bluesky. The helpers will give you an easy way to create public and private keys, signatures, securely random numbers, and more.
 
-The AT Protocol uses two elliptical curves:
+ATCryptography currently supports two elliptic curves:
 - "p256," otherwise known as "secp256r1" or "NIST P-256."
-- "k256," otherwise known as "secp256k1" or "NIST K-256."
+- "k256," otherwise known as "secp256k1."
 
 ### Quick example:
 

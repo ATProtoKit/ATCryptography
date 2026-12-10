@@ -14,7 +14,7 @@ public struct P256Operations {
     /// Verifies a DID-based signature.
     ///
     /// - Parameters:
-    ///   - did: The DID of the signer.
+    ///   - did: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message that was signed.
     ///   - signature: The signature to verify.
     ///   - options: Optional verification settings. Optional. Defaults to `nil`.
@@ -118,7 +118,7 @@ public struct P256Operations {
     /// actually used.
     ///
     /// - Parameters:
-    ///   - did: The DID of the signer.
+    ///   - did: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message that was signed.
     ///   - sessionToken: The session token containing the signature to verify.
     ///   - options: Optional verification settings. Optional. Defaults to `nil`.
@@ -142,7 +142,7 @@ public struct P256Operations {
     /// actually used.
     ///
     /// - Parameters:
-    ///   - publicKey: The public key in raw bytes.
+    ///   - publicKey: A compressed 33-byte or uncompressed 65-byte public key.
     ///   - data: The original message that was signed.
     ///   - sessionToken: The session token containing the signature to verify.
     ///   - options: Options for signature verification. Optional. Defaults to `nil`.

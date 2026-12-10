@@ -13,14 +13,15 @@ public enum SignatureVerifier {
     /// Verifies a digital signature using a `did:key`.
     ///
     /// - Parameters:
-    ///   - didKey: The `did:key` string associated with the signer.
+    ///   - didKey: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message that was signed.
     ///   - signature: The signature to verify.
     ///   - options: Options for signature verification. Optional. Defaults to `nil`.
-    ///   - jwtAlgorithm: The JWT algorithm used. Optional. Defaults to `nil`.
+    ///   - jwtAlgorithm: The expected JWT algorithm. Optional. Defaults to `nil`.
     /// - Returns: `true` if the signature is valid, or `false` if not.
     ///
-    /// - Throws: An error if the key type is unsupported or the JWT algorithm does not match.
+    /// - Throws: An error if the DID or public key is invalid, the key type is unsupported, the JWT
+    /// algorithm does not match, or the signature format is rejected.
     public static func verifySignature(
         didKey: String,
         data: [UInt8],
@@ -44,7 +45,7 @@ public enum SignatureVerifier {
     /// Verifies a digital signature where the data and signature are given as UTF-8 and Base64URL strings.
     ///
     /// - Parameters:
-    ///   - didKey: The `did:key` string associated with the signer.
+    ///   - didKey: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message in UTF-8 string format.
     ///   - signature: The signature as a Base64URL-encoded string.
     ///   - options: Options for signature verification. Optional. Defaults to `nil`.
@@ -72,11 +73,11 @@ public enum SignatureVerifier {
     /// and inserting it into ``verifySignature(didKey:data:signature:options:jwtAlgorithm:)``.
     ///
     /// - Parameters:
-    ///   - didKey: The `did:key` string associated with the signer.
+    ///   - didKey: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message that was signed.
-    ///   - sessionToken: The session token to verify.
+    ///   - sessionToken: The session token containing the signature to verify.
     ///   - options: Options for signature verification. Optional. Defaults to `nil`.
-    ///   - jwtAlgorithm: The JWT algorithm used. Optional. Defaults to `nil`.
+    ///   - jwtAlgorithm: The expected JWT algorithm. Optional. Defaults to `nil`.
     /// - Returns: `true` if the signature is valid, or `false` if not.
     ///
     /// - Throws: An error if the key type is unsupported or the JWT algorithm does not match.
@@ -108,9 +109,9 @@ public enum SignatureVerifier {
     /// and inserting it into ``verifySignatureUTF8(didKey:data:signature:options:)``.
     ///
     /// - Parameters:
-    ///   - didKey: The `did:key` string associated with the signer.
+    ///   - didKey: The signer's `did:key` containing a compressed public key.
     ///   - data: The original message in UTF-8 string format.
-    ///   - sessionToken: The session token to verify.
+    ///   - sessionToken: The session token containing the signature to verify.
     ///   - options: Options for signature verification. Optional. Defaults to `nil`.
     /// - Returns: `true` if the signature is valid, otherwise `false`.
     ///

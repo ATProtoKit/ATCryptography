@@ -11,36 +11,42 @@ The AT Protocol relies on cryptography for various parts of the protocol, from O
 To create a keypair, you first use one of the two `struct`s available: ``K256Keypair`` (for k256) and ``P256Keypair`` (for p256). In Bluesky, while both can be used, it's recommended that you use the one for k256, as Bluesky uses this cryptography system by default. However, you are free to use whichever one you want, especially if you're building your own service on atproto.
 
 **Generating a k256 keypair**
+
 ```swift
-Task {
     do {
+        // Generate a new k256 keypair.
         let keypair = try K256Keypair.create()
 
+        // Obtain the compressed public key.
+        let publicKey = keypair.publicKeyBytes()
         print(publicKey)
     } catch {
-        throw error
+        print(error)
     }
-}
 ```
 
-**Generaing a p256 keypair**
+**Generating a p256 keypair**
+
 ```swift
-Task {
     do {
-        let keypair = try K256Keypair.create()
+        // Generate a new p256 keypair.
+        let keypair = try P256Keypair.create()
 
+        // Obtain the compressed public key.
+        let publicKey = keypair.publicKeyBytes()
         print(publicKey)
     } catch {
-        throw error
+        print(error)
     }
-}
 ```
 
-From here, you can check what the public key looks like using ``K256Keypair/publicKeyBytes()`` (k256)/``P256Keypair/publicKeyBytes()`` (p256):
+Both ``K256Keypair/publicKeyBytes()`` and ``P256Keypair/publicKeyBytes()`` return a 33-byte compressed public key.
 
-```swift
-let publicKey = try keypair.publicKeyBytes()
-```
+To obtain the corresponding 65-byte uncompressed public key, use ``K256Encoding/decompress(publicKey:)`` or ``P256Encoding/decompress(publicKey:)``.
+
+Public keys obtained by parsing a `did:key` or multikey with ``DIDKey`` are returned in their uncompressed representation.
+
+Both compressed and uncompressed public keys can be used for direct signature verification. The public key encoded within a `did:key` must be compressed.
 
 ### Importing And Exporting a Keypair
 
@@ -54,13 +60,14 @@ To import a keypair, use the ``K256Keypair/import(privateKey:isExportable:)`` (k
 ```swift
 Task {
     do {
-        let importedKeypair: [UInt8] = [/* A keypair in an array of bytes...*/]
+        // Obtain the existing private key bytes.
+        let privateKey: [UInt8] = /* Your existing private key */
 
-        // k256
-        let keypair = try K256Keypair.import(privateKey: importedKeypair)
-        
-        // p256
-        let keypair = try P256Keypair.import(privateKey: importedKeypair)
+        // Import the private key into a P-256 keypair.
+        let keypair = try P256Keypair.import(
+            privateKey: privateKey,
+            isExportable: true
+        )
     } catch {
         throw error
     }
@@ -72,71 +79,83 @@ Task {
 To export the keypair, use the ``K256Keypair/export()`` (k256)/ ``P256Keypair/export()`` (p256) method:
 
 ```swift
-let exportedKeypair = try keypair.export()
+// Export the private key from an exportable keypair.
+let exportedPrivateKey = try await keypair.export()
 ```
 
-The method will return an `[UInt8]` object.
+The method returns the private key as a 32-byte `[UInt8]` value.
 
 ### Signing a Message
 
-When you want to sign something with the keypair, you use the ``K256Keypair/sign(message:)`` (k256)/``P256Keypair/sign(message:)`` (p256) method. In the `message` argument, insert the message as an `[UInt8]` object. This will return a signature in the form of an `[UInt8]` object.
+Use ``K256Keypair/sign(message:)`` or ``P256Keypair/sign(message:)`` to sign a message using the corresponding private key.
+
+Supply the original message as an array of bytes. The method returns a 64-byte compact signature.
 
 ```swift
-Task {
-    do {
-        let message: [UInt8] = [0x41, 0x54, 0x50, 0x72, 0x6F, 0x74, 0x6F, 0x4B, 0x69, 0x74]
+    Task {
+        do {
+            // Generate a keypair using the selected elliptic curve.
+            let keypair = try P256Keypair.create()
 
-        // k256
-        let keypair = try K256Keypair.create()
-        let signature = keypair.sign(message: message)
-        print(signature)
+            // Prepare the original message.
+            let message = Array("ATProtoKit".utf8)
 
-        // p256
-        let keypair = try P256Keypair.create()
-        let signature = keypair.sign(message: message)
-        print(signature)
-    } catch {
-        throw error
-    }
-}
-```
-
-It's highly recommended to verify the signature after creating it. Before doing so, be sure to grab the `did:key` for the keypair by using ``K256Keypair/did()`` (k256)/``P256Keypair/did()`` (p256). After that, use ``SignatureVerifier/verifySignature(didKey:data:signature:options:jwtAlgorithm:)``. Insert the `did:key` into the `didKey` argument, the message in the `data` argument, and the signature in the `signature` argument.
-
-```swift
-Task {
-    do {
-        let message: [UInt8] = [0x41, 0x54, 0x50, 0x72, 0x6F, 0x74, 0x6F, 0x4B, 0x69, 0x74]
-
-        // k256
-        let keypair = try K256Keypair.create()
-        let didKey = keypair.did()
-        let signature = keypair.sign(message: message)
-
-        // p256
-        let keypair = try P256Keypair.create()
-        let didKey = keypair.did()
-        let signature = keypair.sign(message: message)
-        
-        // Verify the signature.
-        let isSignatureValid = try await SignatureVerifier.verifySignature(
-            didKey: didKey,
-            data: message,
-            signature: signature
-        )
-
-        if isSignatureValid == true {
-            print("Signature has been verified!")
-        } else {
-            print("This signature appears to be suspicious.")
+            // Sign the message using the private key.
+            let signature = try await keypair.sign(message: message)
+            print(signature)
+        } catch {
+            print(error)
         }
-    } catch {
-        throw error
     }
-}
 ```
 
-The method will only return a `Bool`. If it returns `false`, then the following may be the issue:
-- Check that the public key and signature are using the same cryptographic system.
-- The message may not have been hashed correctly (if you didn't do it yourself). It's a good idea to hash it yourself instead of relying on an outside source unless you can be sure it will return with a properly-hashed message.
-- The signature could have been from a bad actor. If this is the case, reject it immediately and let the user know about it. 
+### Verifying a Signature
+
+Obtain the signer's `did:key` using ``P256Keypair/did()`` or ``K256Keypair/did()``. Then use ``SignatureVerifier`` to verify the signature against the original message.
+
+```swift
+    Task {
+        do {
+            // Generate a keypair.
+            let keypair = try P256Keypair.create()
+
+            // Sign the original message.
+            let message = Array("ATProtoKit".utf8)
+            let signature = try await keypair.sign(message: message)
+
+            // Obtain the public key as a did:key.
+            let didKey = try keypair.did()
+
+            // Verify the signature against the original message.
+            let isSignatureValid = try await SignatureVerifier.verifySignature(
+                didKey: didKey,
+                data: message,
+                signature: signature
+            )
+
+           if isSignatureValid {
+               print("Signature is valid.")
+           } else {
+               print("Signature verification failed.")
+           }
+        } catch {
+            print(error)
+        }
+    }
+```
+
+The same operations can be performed using ``K256Keypair`` instead
+of ``P256Keypair``.
+
+Signature verification returns `true` if the signature is valid or `false` if the signature is rejected. The method may also throw an error if the supplied inputs cannot be processed.
+
+If verification fails, check the following:
+
+- The public key corresponds to the private key used to sign the message.
+- The signature and public key use the same elliptic curve.
+- The message contains exactly the same bytes as the original signed message.
+- The signature satisfies the supplied ``VerifyOptions``.
+
+ATCryptography performs the hashing required for signing and signature verification. Supply the original message bytes rather than hashing the message beforehand.
+
+A failed verification does not necessarily indicate malicious activity. However, an unverified signature must not be treated as valid.

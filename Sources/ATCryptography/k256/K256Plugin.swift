@@ -19,7 +19,7 @@ public struct K256Plugin: DIDKeyPlugin {
     /// Verifies a decentralized identifier (DID)-based signature.
     ///
     /// - Parameters:
-    ///   - did: The DID of the signer.
+    ///   - did: The signer's `did:key` containing a compressed public key.
     ///   - message: The original message that was signed.
     ///   - signature: The signature to verify.
     ///   - options: Optional verification settings.
