@@ -36,14 +36,13 @@ internal enum KeyLengthCurve: CaseIterable, Sendable, CustomTestStringConvertibl
         }
     }
 
-    internal func createKeypair() throws -> any Keypair {
-        // Delegate keypair generation to the existing implementation.
+    internal func createDIDKey() throws -> String {
+        // Generate a keypair using the selected elliptic curve.
         switch self {
             case .k256:
-                return try K256Keypair.create()
-
+                return try K256Keypair.create().did()
             case .p256:
-                return try P256Keypair.create()
+                return try P256Keypair.create().did()
         }
     }
 }

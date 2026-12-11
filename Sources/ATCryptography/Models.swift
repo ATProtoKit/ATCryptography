@@ -32,14 +32,23 @@ public protocol DIDable {
     func did() throws -> String
 }
 
-/// A protocol for cryptographic key pairs that can sign messages and return their DID.
-///
-/// This extends `Signer` and `DIDable`, meaning any conforming type must implement
-/// both signing capabilities and DID retrieval.
-public protocol Keypair: Signer, DIDable {}
+/// A protocol for cryptographic keypairs.
+public protocol Keypair {
+
+    /// Returns the public key of the keypair.
+    ///
+    /// The representation of the public key depends on the type of keypair.
+    ///
+    /// - Returns: The public key as an array of bytes.
+    func publicKeyBytes() -> [UInt8]
+}
+
+/// A protocol for cryptographic keypairs that can sign messages and provide a decentralized identifier (DID).
+public protocol SigningKeypair: Keypair, Signer, DIDable {}
+
 
 /// A protocol for cryptographic key pairs that support exporting their key material.
-public protocol ExportableKeypair: Keypair {
+public protocol ExportableKeypair: SigningKeypair {
 
     /// Exports the keypair in a serialized format.
     ///

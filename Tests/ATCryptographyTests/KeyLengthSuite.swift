@@ -18,17 +18,13 @@ struct `Base58 public key length limit` {
     // Taken from @atproto/crypto (key-length.test.ts):
     // https://github.com/bluesky-social/atproto/blob/7efcd999fe8fa2df447cc771b63c48c03a5e017d/packages/crypto/tests/key-length.test.ts
     @Test(arguments: KeyLengthCurve.allCases)
-    func `Still decodes the largest supported keys`(
-        curve: KeyLengthCurve
-    ) throws {
-        // Generate a keypair using the selected elliptic curve.
-        let keypair = try curve.createKeypair()
-        let didKey = try keypair.did()
+    func `Still decodes the largest supported keys`(curve: KeyLengthCurve) throws {
+        // Generate a DID key using the selected elliptic curve.
+        let didKey = try curve.createDIDKey()
         let parsedDIDKey = try DIDKey.parseDIDKey(didKey)
 
         // Verify the JWT algorithm against the official expected value.
-        try #require(
-            parsedDIDKey.jwtAlgorithm == curve.expectedJWTAlgorithm,
+        try #require(parsedDIDKey.jwtAlgorithm == curve.expectedJWTAlgorithm,
             "The parsed JWT algorithm must match the expected algorithm."
         )
 
