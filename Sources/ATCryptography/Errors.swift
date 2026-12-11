@@ -139,11 +139,17 @@ public enum SecureRandomError: Error, LocalizedError {
 
 /// Errors related to `did:key` operations.
 public enum DIDKeyError: Error, CustomStringConvertible {
+
     /// The key type is not supported.
     case unsupportedKeyType
 
     /// The DID has an invalid prefix.
     case invalidDIDPrefix
+
+    /// The DID verification method type is not supported.
+    ///
+    /// - Parameter type: The unsupported method type.
+    case unsupportedVerificationMethodType(type: String)
 
     public var description: String {
         switch self {
@@ -151,6 +157,8 @@ public enum DIDKeyError: Error, CustomStringConvertible {
                 return "Unsupported key type."
             case .invalidDIDPrefix:
                 return "Invalid DID prefix."
+            case .unsupportedVerificationMethodType(let type):
+                return "Unsupported verification method type: \(type)"
         }
     }
 }

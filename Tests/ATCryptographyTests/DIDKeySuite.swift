@@ -94,6 +94,77 @@ struct `did:keys` {
         }
     }
 
+    @Suite
+    struct `DID Verification Method Formatting` {
+
+        @Test(arguments: VerificationMethodTestVector.testCases)
+        func `Formats a $type key as a did:key`(testVector: VerificationMethodTestVector) throws {
+            // Format the verification method using its type and public key.
+            let formattedDIDKey = try DIDKey.formatDIDVerificationMethod(
+                type: testVector.type,
+                publicKeyMultibase: testVector.publicKeyMultibase
+            )
+
+            // Verify that the formatted did:key matches the official fixture.
+            #expect(formattedDIDKey == testVector.expectedDIDKey,
+                "The formatted did:key must match the expected did:key."
+            )
+        }
+
+        @Test
+        func `Rejects an unsupported verification method type`() throws {
+            // Verify that an unsupported verification method throws a DIDKeyError.
+            let error = try #require(throws: DIDKeyError.self) {
+                try DIDKey.formatDIDVerificationMethod(
+                    type: "JsonWebKey2020",
+                    publicKeyMultibase: String(
+                        VerificationMethodTestVector.p256DIDKey
+                            .dropFirst(didKeyPrefix.count)
+                    )
+                )
+            }
+
+            // Verify that the thrown error matches the official error message.
+            #expect(error.description ==
+                "Unsupported verification method type: JsonWebKey2020"
+            )
+        }
+
+        struct VerificationMethodTestVector: Sendable {
+
+            let type: String
+            let publicKeyMultibase: String
+            let expectedDIDKey: String
+
+            // Taken from @atproto/crypto signature fixtures.
+            static let p256DIDKey =
+            "did:key:zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo"
+
+            // Taken from @atproto/crypto signature fixtures.
+            static let k256DIDKey =
+            "did:key:zQ3shqwJEJyMBsBXCWyCBpUBMqxcon9oHB7mCvx4sSpMdLJwc"
+
+            // Verification method test cases from the official did.test.ts.
+            static let testCases: [VerificationMethodTestVector] = [
+                VerificationMethodTestVector(
+                    type: "EcdsaSecp256r1VerificationKey2019",
+                    publicKeyMultibase: "zxdM8dSstjrpZaRUwBmDvjGXweKuEMVN95A9oJBFjkWMh",
+                    expectedDIDKey: p256DIDKey
+                ),
+                VerificationMethodTestVector(
+                    type: "EcdsaSecp256k1VerificationKey2019",
+                    publicKeyMultibase: "z25z9DTpsiYYJKGsWmSPJK2NFN8PcJtZig12K59UgW7q5t",
+                    expectedDIDKey: k256DIDKey
+                ),
+                VerificationMethodTestVector(
+                    type: "Multikey",
+                    publicKeyMultibase: String(p256DIDKey.dropFirst(didKeyPrefix.count)),
+                    expectedDIDKey: p256DIDKey
+                )
+            ]
+        }
+    }
+
     enum EllipticalCurveTestVectors {
 
         // did:key k256 test vectors from W3C.

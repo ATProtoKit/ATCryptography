@@ -72,6 +72,48 @@ public struct DIDKey {
     public static func formatDIDKey(jwtAlgorithm: String, keyBytes: [UInt8]) throws -> String {
         return didKeyPrefix + (try formatMultikey(jwtAlgorithm: jwtAlgorithm, keyBytes: keyBytes))
     }
+
+    /// Formats a DID verification method as a `did:key` string.
+    ///
+    /// The supported verification method types are `EcdsaSecp256r1VerificationKey2019`,
+    /// `EcdsaSecp256k1VerificationKey2019`, and `Multikey`.
+    ///
+    /// - Parameters:
+    ///   - type: The verification method type.
+    ///   - publicKeyMultibase: The multibase-encoded public key associated with the verification method.
+    /// - Returns: A formatted `did:key` string.
+    ///
+    /// - Throws: `DIDKeyError.unsupportedVerificationMethodType`
+    /// if the verification method type is not supported, or an
+    /// error if the public key cannot be decoded or formatted.
+    public static func formatDIDVerificationMethod(
+        type: String,
+        publicKeyMultibase: String
+    ) throws -> String {
+        switch type {
+            case "EcdsaSecp256r1VerificationKey2019":
+                // Decode the p256 public key from its multibase representation.
+                let keyBytes = try Multibase.multibaseToBytes(multibase: publicKeyMultibase)
+
+                // Format the decoded public key as a did:key.
+                return try formatDIDKey(jwtAlgorithm: p256JWTAlgorithm, keyBytes: keyBytes)
+            case "EcdsaSecp256k1VerificationKey2019":
+                // Decode the k256 public key from its multibase representation.
+                let keyBytes = try Multibase.multibaseToBytes(multibase: publicKeyMultibase)
+
+                // Format the decoded public key as a did:key.
+                return try formatDIDKey(jwtAlgorithm: k256JWTAlgorithm, keyBytes: keyBytes)
+            case "Multikey":
+                // Parse the Multikey to determine its JWT algorithm and public key.
+                let parsedMultikey = try parseMultikey(publicKeyMultibase)
+
+                // Format the parsed public key as a did:key.
+                return try formatDIDKey(jwtAlgorithm: parsedMultikey.jwtAlgorithm, keyBytes: parsedMultikey.keyBytes)
+            default:
+                // Reject unsupported verification method types.
+                throw DIDKeyError.unsupportedVerificationMethodType(type: type)
+        }
+    }
 }
 
 /// Represents a parsed multikey, containing its JWT algorithm and public key.
