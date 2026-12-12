@@ -30,23 +30,25 @@ public struct P256Plugin: DIDKeyPlugin {
         return try await P256Operations.verifyDIDSignature(did: did, data: message, signature: signature, options: options)
     }
 
-    /// Compresses a p256 public key.
+    /// Encodes a p256 public key into its Multikey representation.
     ///
     /// - Parameter publicKey: A compressed 33-byte or uncompressed 65-byte public key.
     /// - Returns: A validated 33-byte compressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
-    public static func compress(publicKey: [UInt8]) throws -> [UInt8] {
+    public static func encodePublicKey(_ publicKey: [UInt8]) throws -> [UInt8] {
+        // Delegate compression and validation to the existing encoding service.
         return try P256Encoding.compress(publicKey: publicKey)
     }
 
-    /// Decompresses a compressed p256 public key.
+    /// Decodes a p256 public key extracted from a Multikey.
     ///
     /// - Parameter publicKey: A 33-byte compressed public key.
     /// - Returns: A 65-byte uncompressed public key.
     ///
     /// - Throws: An error if the public key is invalid.
-    public static func decompress(publicKey: [UInt8]) throws -> [UInt8] {
+    public static func decodePublicKey(_ publicKey: [UInt8]) throws -> [UInt8] {
+        // Delegate decompression and validation to the existing encoding service.
         return try P256Encoding.decompress(publicKey: publicKey)
     }
 }

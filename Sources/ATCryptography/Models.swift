@@ -65,10 +65,35 @@ public protocol ExportableKeypair: Keypair {
     func export() async throws -> [UInt8]
 }
 
+/// A protocol for encoding and decoding public keys used in Multikeys.
+///
+/// The public key representation depends on the implementing key type.
+public protocol MultikeyPublicKeyEncoding {
+
+    /// Encodes a public key into the representation required by a Multikey.
+    ///
+    /// The returned bytes do not include the Multikey's binary prefix.
+    ///
+    /// - Parameter publicKey: The public key in a supported representation.
+    /// - Returns: The validated public key in its required Multikey representation.
+    /// - Throws: An error if the public key is invalid or cannot be encoded.
+    static func encodePublicKey(_ publicKey: [UInt8]) throws -> [UInt8]
+
+    /// Decodes a public key extracted from a Multikey.
+    ///
+    /// The supplied bytes must not include the Multikey's binary prefix.
+    ///
+    /// - Parameter publicKey: The public key in its Multikey representation.
+    /// - Returns: The validated public key in the implementing key type's decoded
+    ///   representation.
+    /// - Throws: An error if the public key is invalid or cannot be decoded.
+    static func decodePublicKey(_ publicKey: [UInt8]) throws -> [UInt8]
+}
+
 /// A protocol representing a plugin for handling `did:key` operations.
 ///
-/// This includes public key compression, decompression, and signature verification.
-public protocol DIDKeyPlugin: Sendable {
+/// This includes public key encoding, decoding, and signature verification.
+public protocol DIDKeyPlugin: MultikeyPublicKeyEncoding, Sendable {
 
     /// The binary prefix associated with this `did:key` implementation.
     static var prefix: [UInt8] { get }
@@ -87,22 +112,6 @@ public protocol DIDKeyPlugin: Sendable {
     ///
     /// - Throws: An error if the DID is invalid or signature verification fails.
     static func verifySignature(did: String, message: [UInt8], signature: [UInt8], options: VerifyOptions?) async throws -> Bool
-
-    /// Compresses a public key.
-    ///
-    /// - Parameter publicKey: A compressed or uncompressed public key.
-    /// - Returns: A validated compressed public key.
-    ///
-    /// - Throws: An error if the public key is invalid.
-    static func compress(publicKey: [UInt8]) throws -> [UInt8]
-
-    /// Decompresses a compressed public key.
-    ///
-    /// - Parameter publicKey: A compressed public key.
-    /// - Returns: An uncompressed public key.
-    ///
-    /// - Throws: An error if the public key is invalid.
-    static func decompress(publicKey: [UInt8]) throws -> [UInt8]
 }
 
 /// Options for cryptographic signature verification.

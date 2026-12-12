@@ -24,7 +24,7 @@ public struct DIDKey {
             throw DIDKeyError.unsupportedKeyType
         }
 
-        let keyBytes = try pluginType.decompress(publicKey: Array(prefixedBytes.dropFirst(pluginType.prefix.count)))
+        let keyBytes = try pluginType.decodePublicKey(Array(prefixedBytes.dropFirst(pluginType.prefix.count)))
 
         return ParsedMultikey(jwtAlgorithm: pluginType.jwtAlgorithm, keyBytes: keyBytes)
     }
@@ -43,7 +43,7 @@ public struct DIDKey {
             throw DIDKeyError.unsupportedKeyType
         }
 
-        let prefixedBytes = plugin.prefix + (try plugin.compress(publicKey: keyBytes))
+        let prefixedBytes = plugin.prefix + (try plugin.encodePublicKey(keyBytes))
 
         return try String(base58MultibasePrefix) + Base58.encode(Data(prefixedBytes))
     }
