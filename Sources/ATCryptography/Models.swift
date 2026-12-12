@@ -43,7 +43,8 @@ public protocol Keypair {
     func publicKeyBytes() -> [UInt8]
 }
 
-/// A protocol for cryptographic keypairs that can sign messages and provide a decentralized identifier (DID).
+/// A protocol for cryptographic keypairs that can sign messages and provide a
+/// decentralized identifier (DID).
 public protocol SigningKeypair: Keypair, Signer, DIDable {}
 
 
