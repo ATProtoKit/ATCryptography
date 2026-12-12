@@ -9,7 +9,7 @@ import Foundation
 import P256K
 
 /// A cryptographic keypair for k256.
-public struct K256Keypair: ExportableKeypair, Sendable {
+public struct K256Keypair: SigningKeypair, ExportableKeypair, Sendable {
 
     /// The JSON Web Token (JWT) signing algorithm used.
     public let jwtAlgorithm: String = k256JWTAlgorithm

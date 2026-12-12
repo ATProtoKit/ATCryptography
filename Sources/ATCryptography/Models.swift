@@ -48,14 +48,20 @@ public protocol Keypair {
 public protocol SigningKeypair: Keypair, Signer, DIDable {}
 
 
-/// A protocol for cryptographic key pairs that support exporting their key material.
-public protocol ExportableKeypair: SigningKeypair {
+/// A protocol for cryptographic keypairs that support private key export.
+///
+/// Whether the private key can be exported depends on the implementing
+/// keypair's export policy.
+public protocol ExportableKeypair: Keypair {
 
-    /// Exports the keypair in a serialized format.
+    /// Exports the private key in its serialized representation.
     ///
-    /// - Returns: The exported keypair as an array of bytes.
+    /// The representation of the private key depends on the type of keypair.
     ///
-    /// - Throws: An error if the export process fails.
+    /// - Returns: The private key as an array of bytes.
+    ///
+    /// - Throws: An error if the private key is not exportable or if the export
+    ///   process fails.
     func export() async throws -> [UInt8]
 }
 
