@@ -40,9 +40,24 @@ public struct SessionToken: Sendable, Encodable {
     ///   - sessionToken: The session token to verify and decode.
     ///   - didKey: The `did:key` string used to verify the session token.
     ///
-    /// - Throws: An error if JWT decoding fails.
-    public init(_ sessionToken: String, verifyingWith didKey: String) throws {
+    /// - Throws: An error if JWT decoding or signature verification fails.
+    public init(_ sessionToken: String, verifyingWith didKey: String) async throws {
         let decodedJWT = try SessionToken.decodeJWT(sessionToken)
+
+        guard decodedJWT.signature.count == 64 else {
+            throw SessionTokenError.invalidSignature(message: "The session token signature is invalid.")
+        }
+
+        let isSignatureValid = try await SignatureVerifier.verifySignature(
+            didKey: didKey,
+            data: decodedJWT.signingInput,
+            signature: [UInt8](decodedJWT.signature),
+            jwtAlgorithm: decodedJWT.header.algorithm
+        )
+
+        guard isSignatureValid else {
+            throw SessionTokenError.invalidSignature(message: "The session token signature is invalid.")
+        }
 
         self.header = decodedJWT.header
         self.payload = decodedJWT.payload
@@ -66,17 +81,21 @@ public struct SessionToken: Sendable, Encodable {
     /// extract the corresponding components.
     ///
     /// - Parameter jwt: The JWT string to decode.
-    /// - Returns: A tuple containing the decoded header, payload, and signature values.
+    /// - Returns: A tuple containing the decoded header, payload, signature, and signing input values.
     ///
     /// - Throws: A ``SessionTokenError`` if:
     ///   - The signature can't be verified.
     ///   - The token does not have exactly three segments.
     ///   - Any of the segments cannot be Base64-decoded.
     ///   - The header or payload cannot be parsed into their respective types.
-    private static func decodeJWT(_ jwt: String) throws -> (header: Header, payload: Payload, signature: Data) {
-        let segments = jwt.split(separator: ".")
+    private static func decodeJWT(_ jwt: String) throws -> (header: Header, payload: Payload, signature: Data, signingInput: [UInt8]) {
+        let segments = jwt.split(separator: ".", omittingEmptySubsequences: false)
         guard segments.count == 3 else {
             throw SessionTokenError.invalidSessionToken(message: "Invalid token.")
+        }
+
+        guard !segments[2].isEmpty else {
+            throw SessionTokenError.missingSignature(message: "The session token signature is missing.")
         }
 
         guard let headerData = SessionToken.decodeBase64(String(segments[0])),
@@ -90,7 +109,8 @@ public struct SessionToken: Sendable, Encodable {
 
             let header = try decoder.decode(Header.self, from: headerData)
             let payload = try decoder.decode(Payload.self, from: payloadData)
-            return (header, payload, signature)
+            let signingInput = Array("\(segments[0]).\(segments[1])".utf8)
+            return (header, payload, signature, signingInput)
         } catch {
             throw SessionTokenError.invalidSessionToken(message: "Could not decode the token.")
         }
